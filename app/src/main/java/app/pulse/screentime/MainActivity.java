@@ -969,7 +969,32 @@ public class MainActivity extends Activity {
         ab.addView(ui.text("Screen Pulse 1.0", 15, ui.text, true));
         ab.addView(note("No ads, no account, no internet permission. Everything stays on this phone."));
         l.addView(ab);
+
+        l.addView(sectionTitle("Developer", null));
+        LinearLayout dev = ui.card();
+        dev.setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(8));
+        dev.addView(ui.text("Anand Yadav", 15, ui.text, true));
+        dev.addView(note("Software engineer, Mumbai. Open source under the MIT licence."));
+        dev.addView(linkRow("Portfolio", "https://helloanand.vercel.app"));
+        dev.addView(linkRow("Source code on GitHub", "https://github.com/anand-yv/screen-pulse"));
+        dev.addView(linkRow("LinkedIn", "https://www.linkedin.com/in/anandyv/"));
+        l.addView(dev);
         return l;
+    }
+
+    /** A tappable accent-coloured row that opens a web page in the user's browser (needs no permission). */
+    private View linkRow(String label, String url) {
+        TextView t = ui.text(label + "  \u2197", 15, ui.primary, true);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setMinHeight(ui.dp(44));
+        t.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+            } catch (android.content.ActivityNotFoundException e) {
+                Toast.makeText(this, "No browser found", Toast.LENGTH_SHORT).show();
+            }
+        });
+        return t;
     }
 
     /** How much space Screen Pulse itself takes: the app, the data it keeps, and cache. */

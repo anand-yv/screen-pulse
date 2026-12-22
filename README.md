@@ -136,6 +136,16 @@ Things that would make it better, roughly in order:
 - [ ] Export history as CSV
 - [ ] Proper release signing
 
+## Author
+
+Built by **Anand Yadav**, a full-stack software engineer based in Mumbai.
+
+- Portfolio: [helloanand.vercel.app](https://helloanand.vercel.app)
+- GitHub: [@anand-yv](https://github.com/anand-yv)
+- LinkedIn: [anandyv](https://www.linkedin.com/in/anandyv/)
+
+Issues and pull requests are welcome.
+
 ## License
 
 [MIT](LICENSE) © 2026 anand-yv — free to use, change and share.

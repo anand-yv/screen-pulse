@@ -20,7 +20,8 @@ Non-goals: accounts, cloud sync, ads, analytics, social features, blocking or li
 
 1. **No `INTERNET` permission. Ever.** The app MUST NOT make a network call, load a remote font,
    image or config, or include a library that does. Adding the permission needs an explicit decision
-   from the owner and an update to this section.
+   from the owner and an update to this section. The only outward links are the Developer rows in
+   Settings, which hand a URL to the user's browser (`ACTION_VIEW`); the app itself sends nothing.
 2. **No analytics, crash reporters, ad SDKs or tracking IDs.**
 3. **All data stays on the phone.** The only copies are the app's own database and Android's own
    backup of it (see §5.5).
