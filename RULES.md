@@ -70,7 +70,7 @@ Pure framework Java, programmatic views (no layout XML), `minSdk 26`, `targetSdk
 
 | File | Responsibility |
 |---|---|
-| `MainActivity` | shell, bottom navigation, Home / Dashboard / App detail / Settings screens |
+| `MainActivity` | shell, bottom navigation, Home / Insights / App detail / Settings screens |
 | `Collector` | reads `UsageStatsManager` events → per-day, per-app totals; the only place that talks to it |
 | `Store` | SQLite history (`usage(day, pkg, ms)`); all SQL lives here |
 | `SyncJob` | `JobScheduler` job, every 6 h, persisted across reboots |
@@ -202,7 +202,7 @@ Run the relevant lines after any change to data, sync or navigation.
 
 - [ ] Fresh install → grant usage access → Home shows today within a few seconds.
 - [ ] Home chart: slide over bars → hero card shows that day; lifts back on today.
-- [ ] Dashboard: Day / Week / Month / Quarter / Year / **Custom**; ‹ › navigate; chart tap + slide.
+- [ ] Insights: Day / Week / Month / Quarter / Year / **Custom**; ‹ › navigate; chart tap + slide.
 - [ ] Top apps: Share bar ⇄ Pie chart; tap a pie slice → centre shows app and time.
 - [ ] All apps list: ranks 1–99 stay aligned; times right-aligned.
 - [ ] Activity grid: full year, scrolled to latest, busiest day ringed, year arrows work.
@@ -243,7 +243,7 @@ Run the relevant lines after any change to data, sync or navigation.
 
 ## 15. Changelog
 
-- **1.0** — Home, Dashboard, app detail, Settings; Day/Week/Month/Quarter/Year/Custom ranges;
+- **1.0** — Home, Insights, app detail, Settings; Day/Week/Month/Quarter/Year/Custom ranges;
   year activity calendar; top apps as share bar or pie; goal-based green/orange/red colours;
   Light/Dark/System themes; own pop-ups and date picker; history kept for uninstalled apps;
   leaner history table, bounded icon cache, backup rules.

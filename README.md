@@ -7,7 +7,7 @@ your phone.
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="23%" alt="Home" />
-  <img src="docs/screenshots/dashboard.png" width="23%" alt="Dashboard" />
+  <img src="docs/screenshots/insights.png" width="23%" alt="Insights" />
   <img src="docs/screenshots/apps.png" width="23%" alt="Top apps as a pie chart" />
   <img src="docs/screenshots/activity.png" width="23%" alt="Year activity calendar" />
 </p>
@@ -29,12 +29,12 @@ months and years build up, and shows them in a calm, readable way.
 | | |
 |---|---|
 | **Home** | Today's total, change vs. yesterday, a 7-day chart you can **tap or slide across**, week/month totals, most-used apps, and the year activity calendar |
-| **Dashboard** | Day · Week · Month · Quarter · Year · **Custom date range**; interactive bar chart with a goal line; busiest / calmest day and days over goal; **Top apps** as a share bar or a pie chart; a ranked list of every app |
+| **Insights** | Day · Week · Month · Quarter · Year · **Custom date range**; interactive bar chart with a goal line; busiest / calmest day and days over goal; **Top apps** as a share bar or a pie chart; a ranked list of every app |
 | **App detail** | Tap any app for its own charts, totals, share of your screen time and busiest day |
 | **Activity calendar** | A GitHub-style grid for the whole year, one box per day with the day number; the busiest day is ringed |
 | **Goal colours** | Set a daily goal (2 h / 3 h / 4 h / 6 h / custom). Green = under half the goal, orange = up to it, red = over |
 | **History kept** | Uninstalling an app keeps its history, name and icon; reinstalling carries on from the old total |
-| **Settings** | Theme, accent colour, goal, which range the Dashboard opens on, Material or classic pie chart, line or wavy progress bars, week start, sync and clear history, and how much space the app itself uses |
+| **Settings** | Theme, accent colour, goal, which range Insights opens on, Material or classic pie chart, line or wavy progress bars, week start, sync and clear history, and how much space the app itself uses |
 
 <p align="center">
   <img src="docs/screenshots/settings.png" width="23%" alt="Settings" />
@@ -93,7 +93,7 @@ adb logcat -s AndroidRuntime:E         # crash log while testing
 
 ```
 app/src/main/java/app/pulse/screentime/
-├── MainActivity   screens: Home, Dashboard, App detail, Settings
+├── MainActivity   screens: Home, Insights, App detail, Settings
 ├── Collector      Android usage events → daily totals
 ├── Store          SQLite history
 ├── SyncJob        periodic background sync

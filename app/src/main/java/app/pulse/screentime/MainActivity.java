@@ -188,7 +188,7 @@ public class MainActivity extends Activity {
     private void buildNav() {
         nav.removeAllViews();
         int[] icons = {R.drawable.ic_home, R.drawable.ic_dash, R.drawable.ic_settings};
-        String[] names = {"Home", "Dashboard", "Settings"};
+        String[] names = {"Home", "Insights", "Settings"};
         int active = detailPkg != null ? DASH : tab;
         for (int i = 0; i < 3; i++) {
             final int k = i;
@@ -395,7 +395,7 @@ public class MainActivity extends Activity {
         final View act = activitySection(null, false);
         LinearLayout trow = ui.hbox();
         trow.setPadding(ui.dp(4), 0, 0, ui.dp(14));
-        trow.addView(ui.text("Dashboard", 30, ui.text, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        trow.addView(ui.text("Insights", 30, ui.text, true), new LinearLayout.LayoutParams(0, -2, 1f));
         trow.addView(jumpChip(act), new LinearLayout.LayoutParams(-2, ui.dp(34)));
         l.addView(trow);
         l.addView(rangeChips(dash));
@@ -886,7 +886,7 @@ public class MainActivity extends Activity {
         gl.topMargin = ui.dp(2);
         pr.addView(goal, gl);
 
-        TextView dd0 = ui.text("Dashboard opens on", 15, ui.text, true);
+        TextView dd0 = ui.text("Insights opens on", 15, ui.text, true);
         dd0.setPadding(0, ui.dp(20), 0, 0);
         pr.addView(dd0);
         View ddc = ui.chips(new String[]{"Day", "Week", "Month"}, Math.min(2, ui.sp.getInt(Ui.K_DASH, Periods.WEEK)), i -> {
