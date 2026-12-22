@@ -232,7 +232,7 @@ Run the relevant lines after any change to data, sync or navigation.
 - **Strings are hard-coded in English.** There is no `strings.xml`/translation yet (lint
   `SetTextI18n`). Move them out before adding a second language.
 - **No automated tests** (§11).
-- **Debug-key signing** (§9.3). No `LICENSE` file chosen yet.
+- **Debug-key signing** (§9.3). Licence: MIT (`LICENSE`).
 - **`targetSdk 34`** is one level behind the newest (lint `OldTargetApi`).
 - **Accessibility:** custom-drawn charts have no screen-reader descriptions; add
   `contentDescription` summaries (e.g. "Monday 3 hours 46 minutes, over goal").

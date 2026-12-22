@@ -6,10 +6,7 @@ friendly Material-style interface. No account, no ads, no internet permission. Y
 your phone.
 
 <p align="center">
-  <img src="docs/screenshots/home.png" width="23%" alt="Home" />
-  <img src="docs/screenshots/insights.png" width="23%" alt="Insights" />
-  <img src="docs/screenshots/apps.png" width="23%" alt="Top apps as a pie chart" />
-  <img src="docs/screenshots/activity.png" width="23%" alt="Year activity calendar" />
+  <img src="docs/screenshots/banner.png" alt="Screen Pulse: Home and Insights in light and dark" />
 </p>
 
 > The screenshots show the author's own usage.
@@ -34,10 +31,16 @@ months and years build up, and shows them in a calm, readable way.
 | **Activity calendar** | A GitHub-style grid for the whole year, one box per day with the day number; the busiest day is ringed |
 | **Goal colours** | Set a daily goal (2 h / 3 h / 4 h / 6 h / custom). Green = under half the goal, orange = up to it, red = over |
 | **History kept** | Uninstalling an app keeps its history, name and icon; reinstalling carries on from the old total |
-| **Settings** | Theme, accent colour, goal, which range Insights opens on, Material or classic pie chart, line or wavy progress bars, week start, sync and clear history, and how much space the app itself uses |
+| **Settings** | Theme, accent colour, goal, which range Insights opens on (Day by default), Material or classic pie chart, line or wavy progress bars, week start, sync and clear history, and how much space the app itself uses |
 
 <p align="center">
-  <img src="docs/screenshots/settings.png" width="23%" alt="Settings" />
+  <img src="docs/screenshots/features.png" alt="Insights, Top apps, Activity calendar and Settings" />
+</p>
+
+### Light and dark
+
+<p align="center">
+  <img src="docs/screenshots/light-dark.png" alt="Light and dark themes" />
 </p>
 
 ## Install
@@ -131,8 +134,8 @@ Things that would make it better, roughly in order:
 - [ ] Optional daily-limit reminder
 - [ ] Home-screen widget
 - [ ] Export history as CSV
-- [ ] Proper release signing and an open-source license
+- [ ] Proper release signing
 
 ## License
 
-Not chosen yet. Until a `LICENSE` file is added, all rights are reserved by the author.
+[MIT](LICENSE) © 2026 anand-yv — free to use, change and share.

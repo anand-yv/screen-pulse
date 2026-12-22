@@ -35,7 +35,7 @@ final class Ui {
     static final int[] GOALS_H = {2, 3, 4, 6};
     static final String[] GOAL_NAMES = {"2h", "3h", "4h", "6h", "Custom"};
     static final String K_GOALMIN = "goalmin";  // custom goal, minutes
-    static final String K_DASH = "dashrange";   // range Insights opens on
+    static final String K_DASH = "insightsrange"; // range Insights opens on (0 Day, 1 Week, 2 Month); default Day
     static final String K_PIE = "piestyle";     // 0 classic, 1 material (rounded)
     static final String K_BAR = "barstyle";     // 0 line, 1 wavy
 

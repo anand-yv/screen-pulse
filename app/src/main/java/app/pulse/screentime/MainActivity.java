@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
         if (b != null) tab = b.getInt("tab", HOME);
         ui = new Ui(this);
         store = new Store(this);
-        dash.range = Math.min(2, ui.sp.getInt(Ui.K_DASH, Periods.WEEK));
+        dash.range = Math.min(2, ui.sp.getInt(Ui.K_DASH, Periods.DAY));
 
         LinearLayout root = ui.vbox();
         root.setBackgroundColor(ui.bg);
@@ -889,7 +889,7 @@ public class MainActivity extends Activity {
         TextView dd0 = ui.text("Insights opens on", 15, ui.text, true);
         dd0.setPadding(0, ui.dp(20), 0, 0);
         pr.addView(dd0);
-        View ddc = ui.chips(new String[]{"Day", "Week", "Month"}, Math.min(2, ui.sp.getInt(Ui.K_DASH, Periods.WEEK)), i -> {
+        View ddc = ui.chips(new String[]{"Day", "Week", "Month"}, Math.min(2, ui.sp.getInt(Ui.K_DASH, Periods.DAY)), i -> {
             ui.sp.edit().putInt(Ui.K_DASH, i).apply();
             dash.range = i;
             dash.offset = 0;
