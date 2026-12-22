@@ -6,6 +6,15 @@ friendly Material-style interface. No account, no ads, no internet permission. Y
 your phone.
 
 <p align="center">
+  <a href="https://github.com/anand-yv/screen-pulse/releases/download/v1.0.0/screen-pulse-v1.0.apk"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20APK-Screen%20Pulse%201.0-2E7D32?style=for-the-badge&logo=android&logoColor=white" alt="Download Screen Pulse APK" /></a>
+</p>
+
+<p align="center">
+  <b>On your phone? Tap the green button, open the downloaded file, and install.</b><br />
+  <sub>Android 8.0+ · 55 KB · free · no ads · <a href="#install-step-by-step">need help installing?</a> · <a href="https://github.com/anand-yv/screen-pulse/releases/latest">all releases</a></sub>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/banner.png" alt="Screen Pulse: Home and Insights in light and dark" />
 </p>
 
@@ -43,16 +52,22 @@ months and years build up, and shows them in a calm, readable way.
   <img src="docs/screenshots/light-dark.png" alt="Light and dark themes" />
 </p>
 
-## Install
+## Install (step by step)
 
-Requires **Android 8.0 (API 26)** or newer.
+Requires **Android 8.0 (API 26)** or newer. You don't need a Google account, and nothing is uploaded.
 
-1. Build the APK (see below) or copy `app-release.apk` to your phone and open it.
-2. Open **Screen Pulse** and tap **Open settings**. Android shows *Usage access*; switch it on
-   for Screen Pulse. This is the one permission the app needs — it is how Android lets any app read
-   screen time.
-3. That's it. The first sync collects the last ~9 days that Android still has; from then on the
-   history grows by itself.
+1. **Download.** On your phone, open this link: **[screen-pulse-v1.0.apk](https://github.com/anand-yv/screen-pulse/releases/download/v1.0.0/screen-pulse-v1.0.apk)**
+   (or go to the [Releases page](https://github.com/anand-yv/screen-pulse/releases/latest) and tap `screen-pulse-v1.0.apk` under *Assets*).
+2. **Open the file.** Tap the download notification, or find it in your *Downloads* folder.
+3. **Allow the install.** If Android says *"For your security, your phone isn't allowed to install
+   unknown apps from this source"*, tap **Settings**, switch on **Allow from this source**, press back,
+   then tap **Install**. If it says *Play Protect* doesn't recognise the app, choose **Install anyway**;
+   that's because the app isn't on the Play Store.
+4. **Give access.** Open **Screen Pulse** and tap **Open settings**. Android shows *Usage access*:
+   switch it on for Screen Pulse. This is the one permission the app needs. It is how Android lets
+   any app read screen time.
+5. **Done.** The first sync collects the last ~9 days that Android still has. After that, your history
+   grows by itself.
 
 ## Build from source
 
