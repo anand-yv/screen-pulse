@@ -938,26 +938,36 @@ public class MainActivity extends Activity {
         d.addView(infoRow("Last synced", last == 0 ? "—"
                 : new SimpleDateFormat("d MMM, HH:mm", Locale.getDefault()).format(last)));
 
-        d.addView(actionRow("Sync now", ui.primary, () -> {
+        LinearLayout btns = new LinearLayout(this);
+        btns.setOrientation(LinearLayout.HORIZONTAL);
+        btns.setPadding(0, ui.dp(12), 0, ui.dp(4));
+        View sync = pill("Sync now", ui.primary, true, () -> {
             if (!hasAccess()) {
                 startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
             } else {
                 syncNow(true);
             }
-        }));
-        d.addView(note("Android only remembers about the last 9 days of app usage. Sync copies it into "
-                + "Screen Pulse's own history so weeks, months and years can build up. It runs by itself "
-                + "every few hours and whenever you open the app, so you rarely need to tap this."));
-
-        d.addView(actionRow("Clear history", ui.bad, () -> Sheet.confirm(ui, "Clear all history?",
+        });
+        View clear = pill("Clear history", ui.bad, false, () -> Sheet.confirm(ui, "Clear all history?",
                 "This deletes every saved day, including apps you have uninstalled. Android will only give back about the last week.",
                 "Clear", 0xFFD32F2F, () -> {
                     store.clear();
                     AppCache.clear(this);
                     syncNow(false);
                     render(false);
-                })));
-        d.addView(note("Deletes the history stored by this app only. Nothing else on your phone is touched."));
+                }));
+        LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, -2, 1f);
+        l1.rightMargin = ui.dp(5);
+        LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, -2, 1f);
+        l2.leftMargin = ui.dp(5);
+        btns.addView(sync, l1);
+        btns.addView(clear, l2);
+        d.addView(btns);
+        d.addView(note("Sync now: Android only remembers about the last 9 days of app usage. Syncing copies it "
+                + "into Screen Pulse's own history so weeks, months and years can build up. It runs by itself "
+                + "every few hours and whenever you open the app."));
+        d.addView(note("Clear history: deletes the history stored by this app only. Nothing else on your "
+                + "phone is touched."));
         l.addView(d);
 
         l.addView(sectionTitle("Storage used by this app", null));
@@ -972,29 +982,32 @@ public class MainActivity extends Activity {
 
         l.addView(sectionTitle("Developer", null));
         LinearLayout dev = ui.card();
-        dev.setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(8));
+        dev.setPadding(ui.dp(18), ui.dp(14), ui.dp(18), ui.dp(14));
         dev.addView(ui.text("Anand Yadav", 15, ui.text, true));
-        dev.addView(note("Software engineer, Mumbai. Open source under the MIT licence."));
-        dev.addView(linkRow("Portfolio", "https://helloanand.vercel.app"));
-        dev.addView(linkRow("Source code on GitHub", "https://github.com/anand-yv/screen-pulse"));
-        dev.addView(linkRow("LinkedIn", "https://www.linkedin.com/in/anandyv/"));
+        TextView sub = ui.text("Software engineer, Mumbai · MIT licence", 12.5f, ui.text2, false);
+        sub.setPadding(0, ui.dp(2), 0, ui.dp(10));
+        dev.addView(sub);
+        LinearLayout links = new LinearLayout(this);
+        links.setOrientation(LinearLayout.HORIZONTAL);
+        String[][] ls = {{"Portfolio", "https://helloanand.vercel.app"},
+                {"GitHub", "https://github.com/anand-yv/screen-pulse"},
+                {"LinkedIn", "https://www.linkedin.com/in/anandyv/"}};
+        for (int i = 0; i < ls.length; i++) {
+            final String url = ls[i][1];
+            View c = pill(ls[i][0], ui.primary, false, () -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+                } catch (android.content.ActivityNotFoundException e) {
+                    Toast.makeText(this, "No browser found", Toast.LENGTH_SHORT).show();
+                }
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (i > 0) lp.leftMargin = ui.dp(8);
+            links.addView(c, lp);
+        }
+        dev.addView(links);
         l.addView(dev);
         return l;
-    }
-
-    /** A tappable accent-coloured row that opens a web page in the user's browser (needs no permission). */
-    private View linkRow(String label, String url) {
-        TextView t = ui.text(label + "  \u2197", 15, ui.primary, true);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setMinHeight(ui.dp(44));
-        t.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
-            } catch (android.content.ActivityNotFoundException e) {
-                Toast.makeText(this, "No browser found", Toast.LENGTH_SHORT).show();
-            }
-        });
-        return t;
     }
 
     /** How much space Screen Pulse itself takes: the app, the data it keeps, and cache. */
@@ -1033,9 +1046,15 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    private View actionRow(String label, int color, Runnable r) {
-        TextView t = ui.text(label, 15, color, true);
-        t.setPadding(0, ui.dp(14), 0, ui.dp(4));
+    /** A compact pill button (40dp). Filled = main action; outlined = secondary or destructive. */
+    private TextView pill(String label, int color, boolean filled, Runnable r) {
+        TextView t = ui.text(label, 14, filled ? ui.onPrimary : color, true);
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setMinHeight(ui.dp(40));
+        android.graphics.drawable.GradientDrawable bg = ui.rect(filled ? color : 0x00000000, 20);
+        if (!filled) bg.setStroke(Math.max(2, ui.dp(1.5f)), color);
+        t.setBackground(bg);
         t.setOnClickListener(v -> r.run());
         return t;
     }
