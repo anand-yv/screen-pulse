@@ -95,6 +95,8 @@ public class MainActivity extends Activity {
         ui = new Ui(this);
         store = new Store(this);
         dash.range = Math.min(2, ui.sp.getInt(Ui.K_DASH, Periods.DAY));
+        // The Home card and the Most used list always start on Today; changing them lasts until the app is closed.
+        ui.sp.edit().remove(Ui.K_HERO).remove(Ui.K_TOP).apply();
 
         LinearLayout root = ui.vbox();
         root.setBackgroundColor(ui.bg);
@@ -216,7 +218,7 @@ public class MainActivity extends Activity {
     private void openDetail(String pkg, int color) {
         detailPkg = pkg;
         detailColor = color;
-        det.range = Periods.MONTH;
+        det.range = Math.min(2, ui.sp.getInt(Ui.K_DASH, Periods.DAY));
         det.offset = 0;
         det.sel = UNSET;
         det.slot = UNSET;
@@ -1360,7 +1362,7 @@ public class MainActivity extends Activity {
         int visible;
     }
 
-    private static final int[] VISIBLE = {10, 7, 8, 6, 4};
+    private static final int[] VISIBLE = {12, 7, 10, 7, 5};
 
     /** Move a whole screenful of bars: dir +1 = older, -1 = newer. The selected slot stays where it is. */
     private void pageTimeline(St st, TL tl, int dir) {

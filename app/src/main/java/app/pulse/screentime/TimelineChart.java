@@ -199,7 +199,7 @@ final class TimelineChart extends View {
             txt.setColor(cText);
         }
 
-        float bw = Math.min(slot * 0.58f, 22 * dp);
+        float bw = Math.min(slot * 0.5f, 13 * dp);
         float rad = Math.min(bw / 2f, Ui.BAR_CORNER_PX);
         txt.setTextAlign(Paint.Align.CENTER);
         for (int j = 0; j < visible; j++) {

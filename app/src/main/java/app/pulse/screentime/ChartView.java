@@ -177,12 +177,13 @@ final class ChartView extends View {
             }
         }
 
-        float slot = plotW / n;
-        float bw = Math.min(slot * 0.58f, 22 * dp);
+        float slot = slotWidth(n, plotW);
+        float x0 = left + (plotW - slot * n) / 2f; // few bars sit together in the middle instead of spreading out
+        float bw = Math.min(slot * 0.5f, 13 * dp);
         float rad = Math.min(bw / 2f, Ui.BAR_CORNER_PX);
         txt.setTextAlign(Paint.Align.CENTER);
         for (int i = 0; i < n; i++) {
-            float cx = left + slot * (i + 0.5f);
+            float cx = x0 + slot * (i + 0.5f);
             float hh = (bottom - top) * Math.min(1f, vals[i] / 60000f / step) * anim;
             int color = barColors != null && i < barColors.length ? barColors[i] : cOn;
             int drawColor = sel < 0 || sel == i ? color
@@ -225,9 +226,16 @@ final class ChartView extends View {
         return hrs == (int) hrs ? ((int) hrs) + "h" : String.format(java.util.Locale.getDefault(), "%.1fh", hrs);
     }
 
+    /** Space for one bar: the full width shared out, but never wider than 30dp. */
+    private float slotWidth(int n, float plotW) {
+        return Math.min(plotW / n, 30 * dp);
+    }
+
     private int indexAt(float x) {
-        float slot = (getWidth() - gutter()) / vals.length;
-        int i = (int) ((x - gutter()) / slot);
+        float plotW = getWidth() - gutter();
+        float slot = slotWidth(vals.length, plotW);
+        float x0 = gutter() + (plotW - slot * vals.length) / 2f;
+        int i = (int) ((x - x0) / slot);
         return Math.max(0, Math.min(vals.length - 1, i));
     }
 
