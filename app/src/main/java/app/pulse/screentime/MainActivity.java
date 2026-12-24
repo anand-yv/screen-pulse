@@ -319,6 +319,17 @@ public class MainActivity extends Activity {
     }
 
     /** Period the Home card shows, picked from a list; "Custom range" opens the date picker. */
+    /** "18 – 24 Dec", or with the year when the dates cross years. */
+    private String dateSpan(int a, int b) {
+        Calendar x = Periods.fromKey(a), y = Periods.fromKey(b);
+        boolean sameYear = x.get(Calendar.YEAR) == y.get(Calendar.YEAR);
+        boolean now = y.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR);
+        Locale loc = Locale.getDefault();
+        String left = new SimpleDateFormat(sameYear ? "d MMM" : "d MMM yyyy", loc).format(x.getTime());
+        String right = new SimpleDateFormat(sameYear && now ? "d MMM" : "d MMM yyyy", loc).format(y.getTime());
+        return a == b ? right : left + " – " + right;
+    }
+
     private void chooseHeroPeriod(View anchor) {
         String[] names = {"Today", "This week", "This month", "This quarter", "This year", "Custom range…"};
         Sheet.dropdown(ui, anchor, names, ui.sp.getInt(Ui.K_HERO, 0), i -> {
@@ -381,6 +392,12 @@ public class MainActivity extends Activity {
         final LinearLayout pills = ui.hbox();
         pills.setPadding(0, ui.dp(8), 0, 0);
         hero.addView(pills);
+
+        // Which dates the bars below cover, so "Today" also says where its data starts and ends.
+        int capA = m == 0 ? hp.chartMin : hp.startKey, capB = Math.min(m == 0 ? hp.chartMax : hp.endKey, Periods.keyDaysAgo(0));
+        TextView cap = ui.text(dateSpan(capA, capB), 12, Ui.alpha(ui.onPrimary, 190), true);
+        cap.setPadding(0, ui.dp(10), 0, 0);
+        hero.addView(cap);
 
         final ChartView cv = new ChartView(this);
         cv.setCompact(true);

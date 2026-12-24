@@ -143,7 +143,7 @@ final class ChartView extends View {
         int n = vals.length;
         if (n == 0) return;
         float w = getWidth(), h = getHeight();
-        float left = gutter(), padB = 24 * dp, padT = compact ? 8 * dp : 30 * dp;
+        float left = gutter(), padB = 24 * dp, padT = compact ? 22 * dp : 30 * dp;
         float top = padT, bottom = h - padB, plotW = w - left;
 
         float maxMin = 0;
@@ -169,14 +169,21 @@ final class ChartView extends View {
             }
             base.setColor(Ui.alpha(cText, 45));
             cv.drawLine(left, bottom, w, bottom, base);
+        } else {
+            // Home card: the same faint solid lines as the Insights charts, without labels.
+            grid.setColor(Ui.alpha(cText, 40));
+            for (int g = 1; g <= 2; g++) {
+                float y = bottom - (bottom - top) * g / 2f;
+                cv.drawLine(0, y, w, y, grid);
+            }
+            base.setColor(Ui.alpha(cText, 40));
+            cv.drawLine(0, bottom, w, bottom, base);
         }
 
         float slot = plotW / n;
         float x0 = left;
-        // Compact (Home) bars are a little fuller so the gaps stay small even with only seven of them.
-        // Compact is the Home card chart: exactly the look it always had. Other charts use the thinner bars.
-        float bw = compact ? Math.min(slot * 0.58f, 24 * dp) : Math.min(slot * 0.5f, 13 * dp);
-        float rad = compact ? Math.min(bw / 2f, 8 * dp) : Math.min(bw / 2f, Ui.BAR_CORNER_PX);
+        float bw = Math.min(slot * 0.5f, (compact ? 22 : 13) * dp);
+        float rad = Math.min(bw / 2f, Ui.BAR_CORNER_PX);
         txt.setTextAlign(Paint.Align.CENTER);
         for (int i = 0; i < n; i++) {
             float cx = x0 + slot * (i + 0.5f);
@@ -193,7 +200,7 @@ final class ChartView extends View {
                 path.addRoundRect(r, radii, Path.Direction.CW);
                 cv.drawPath(path, bar);
 
-                if (i == sel && !compact && anim >= 1f) drawBubble(cv, cx, bottom - hh, w, vals[i], color);
+                if (i == sel && anim >= 1f) drawBubble(cv, cx, bottom - hh, w, vals[i], color);
             }
             if (i % skip == 0 && i < labels.length) {
                 txt.setColor(i == sel ? cOn : cText);
