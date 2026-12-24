@@ -141,7 +141,7 @@ final class TimelineChart extends View {
     // ------------------------------------------------------------------ geometry
 
     private float gutter() {
-        return 34 * dp;
+        return 44 * dp; // room for labels like "1200h" on the Year view
     }
 
     private float slotW() {
@@ -190,14 +190,7 @@ final class TimelineChart extends View {
         }
         base.setColor(cGrid);
         cv.drawLine(left, bottom, w, bottom, base);
-        if (goalMin > 0 && goalMin < topMin) {
-            float gy = bottom - (bottom - top) * goalMin / topMin;
-            grid.setColor(goalColor);
-            cv.drawLine(left, gy, w, gy, grid);
-            txt.setColor(goalColor);
-            cv.drawText("goal", w - 2 * dp, gy - 5 * dp, txt);
-            txt.setColor(cText);
-        }
+        final float goalY = goalMin > 0 && goalMin < topMin ? bottom - (bottom - top) * goalMin / topMin : -1;
 
         float bw = Math.min(slot * 0.5f, 13 * dp);
         float rad = Math.min(bw / 2f, Ui.BAR_CORNER_PX);
@@ -225,6 +218,15 @@ final class TimelineChart extends View {
             if (l1[b] != null) cv.drawText(l1[b], cx, h - 21 * dp, txt);
             if (l2[b] != null && !l2[b].isEmpty()) cv.drawText(l2[b], cx, h - 7 * dp, txt);
             txt.setFakeBoldText(false);
+        }
+        // The goal line is drawn last so it stays in front of the bars; its label sits in the left margin.
+        if (goalY >= 0) {
+            grid.setColor(goalColor);
+            cv.drawLine(left, goalY, w, goalY, grid);
+            txt.setColor(goalColor);
+            txt.setTextAlign(Paint.Align.RIGHT);
+            cv.drawText("goal", left - 8 * dp, goalY + 4 * dp, txt);
+            txt.setColor(cText);
         }
     }
 

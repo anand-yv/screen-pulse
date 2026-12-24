@@ -229,13 +229,13 @@ final class Periods {
                 break;
             case MONTH:
                 u.l1 = new SimpleDateFormat("MMM", loc).format(s.getTime());
-                u.l2 = String.valueOf(s.get(Calendar.YEAR));
+                u.l2 = "’" + String.format(Locale.US, "%02d", s.get(Calendar.YEAR) % 100);
                 u.full = new SimpleDateFormat("MMMM yyyy", loc).format(s.getTime());
                 break;
             case QUARTER:
                 u.l1 = "Q" + (s.get(Calendar.MONTH) / 3 + 1);
-                u.l2 = String.valueOf(s.get(Calendar.YEAR));
-                u.full = u.l1 + " " + u.l2;
+                u.l2 = "’" + String.format(Locale.US, "%02d", s.get(Calendar.YEAR) % 100);
+                u.full = u.l1 + " " + s.get(Calendar.YEAR);
                 break;
             default:
                 u.l1 = String.valueOf(s.get(Calendar.YEAR));

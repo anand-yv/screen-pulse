@@ -1362,7 +1362,7 @@ public class MainActivity extends Activity {
         int visible;
     }
 
-    private static final int[] VISIBLE = {12, 7, 10, 7, 5};
+    private static final int[] VISIBLE = {12, 8, 12, 10, 8};
 
     /** Move a whole screenful of bars: dir +1 = older, -1 = newer. The selected slot stays where it is. */
     private void pageTimeline(St st, TL tl, int dir) {

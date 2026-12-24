@@ -166,20 +166,12 @@ final class ChartView extends View {
             }
             base.setColor(cGrid);
             cv.drawLine(left, bottom, w, bottom, base);
-            if (goalMin > 0 && goalMin < step) {
-                float gy = bottom - (bottom - top) * goalMin / step;
-                grid.setColor(goalColor);
-                cv.drawLine(left, gy, w, gy, grid);
-                txt.setColor(goalColor);
-                txt.setTextAlign(Paint.Align.RIGHT);
-                cv.drawText("goal", w - 2 * dp, gy - 5 * dp, txt);
-                txt.setColor(cText);
-            }
         }
 
-        float slot = slotWidth(n, plotW);
-        float x0 = left + (plotW - slot * n) / 2f; // few bars sit together in the middle instead of spreading out
-        float bw = Math.min(slot * 0.5f, 13 * dp);
+        float slot = plotW / n;
+        float x0 = left;
+        // Compact (Home) bars are a little fuller so the gaps stay small even with only seven of them.
+        float bw = Math.min(slot * (compact ? 0.68f : 0.5f), (compact ? 30 : 13) * dp);
         float rad = Math.min(bw / 2f, Ui.BAR_CORNER_PX);
         txt.setTextAlign(Paint.Align.CENTER);
         for (int i = 0; i < n; i++) {
@@ -204,6 +196,15 @@ final class ChartView extends View {
                 cv.drawText(labels[i], cx, h - 6 * dp, txt);
             }
         }
+        if (goalMin > 0 && !compact && goalMin < step) {
+            float gy = bottom - (bottom - top) * goalMin / step;
+            grid.setColor(goalColor);
+            cv.drawLine(left, gy, w, gy, grid);
+            txt.setColor(goalColor);
+            txt.setTextAlign(Paint.Align.RIGHT);
+            cv.drawText("goal", left - 8 * dp, gy + 4 * dp, txt);
+            txt.setColor(cText);
+        }
     }
 
     private void drawBubble(Canvas cv, float cx, float barTop, float w, float ms, int color) {
@@ -226,16 +227,9 @@ final class ChartView extends View {
         return hrs == (int) hrs ? ((int) hrs) + "h" : String.format(java.util.Locale.getDefault(), "%.1fh", hrs);
     }
 
-    /** Space for one bar: the full width shared out, but never wider than 30dp. */
-    private float slotWidth(int n, float plotW) {
-        return Math.min(plotW / n, 30 * dp);
-    }
-
     private int indexAt(float x) {
-        float plotW = getWidth() - gutter();
-        float slot = slotWidth(vals.length, plotW);
-        float x0 = gutter() + (plotW - slot * vals.length) / 2f;
-        int i = (int) ((x - x0) / slot);
+        float slot = (getWidth() - gutter()) / vals.length;
+        int i = (int) ((x - gutter()) / slot);
         return Math.max(0, Math.min(vals.length - 1, i));
     }
 
