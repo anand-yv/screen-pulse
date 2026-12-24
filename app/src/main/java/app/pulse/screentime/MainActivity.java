@@ -1360,9 +1360,6 @@ public class MainActivity extends Activity {
         int visible;
     }
 
-    /** Over-goal bars: a soft red that reads on the accent card. */
-    private static final int OVER = 0xFFFFA39B;
-
     private static final int[] VISIBLE = {10, 7, 8, 6, 4};
 
     /** Move a whole screenful of bars: dir +1 = older, -1 = newer. The selected slot stays where it is. */
@@ -1402,7 +1399,7 @@ public class MainActivity extends Activity {
             t.l1[back] = u.l1;
             t.l2[back] = u.l2;
             t.full[back] = u.full;
-            t.col[back] = pkg == null && days > 0 && ms / days > ui.goalMs() ? OVER : barColor;
+            t.col[back] = pkg == null && days > 0 && ms / days > ui.goalMs() ? ui.bad : barColor;
         }
         return t;
     }
@@ -1422,9 +1419,7 @@ public class MainActivity extends Activity {
      * The big card: period, total, comparison pills and the chart. Day / Week / Month / Quarter / Year show a
      * chart you swipe through (one bar per day / week / ...); Custom shows the bars inside the chosen dates.
      */
-    private View rangeCard(St st, String pkg, int ignoredBarColor) {
-        // Same look as the Home card: accent background, white text, soft white bars.
-        final int barColor = ui.onPrimary;
+    private View rangeCard(St st, String pkg, int barColor) {
         final boolean timeline = st.range != Periods.CUSTOM;
         final TL tl = timeline ? timeline(st.range, pkg, barColor) : null;
         if (timeline) st.offset = Math.max(0, Math.min(tl.v.length - 1, st.offset));
@@ -1439,13 +1434,12 @@ public class MainActivity extends Activity {
         final boolean animate = !key.equals(lastAnimKey);
         lastAnimKey = key;
 
-        LinearLayout card = ui.vbox();
-        card.setBackground(ui.rect(ui.primary, 32));
+        LinearLayout card = ui.card();
         card.setPadding(ui.dp(18), ui.dp(12), ui.dp(16), ui.dp(10));
 
         LinearLayout row = ui.hbox();
         final TextView mid = ui.text(timeline ? tl.full[st.offset] : st.sel >= 0 ? p.bf[st.sel] : p.label,
-                15, Ui.alpha(ui.onPrimary, 210), true);
+                15, ui.text2, true);
         row.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
         if (!timeline) {
             TextView ch = pill("Change dates", ui.text, ui.chip);
@@ -1453,12 +1447,12 @@ public class MainActivity extends Activity {
             row.addView(ch);
         } else {
             final int oldest = tl.v.length - 1;
-            row.addView(ui.chevron(false, st.offset < oldest, () -> pageTimeline(st, tl, 1), ui.onPrimary, Ui.alpha(ui.onPrimary, 90)));
-            row.addView(ui.chevron(true, st.offset > 0, () -> pageTimeline(st, tl, -1), ui.onPrimary, Ui.alpha(ui.onPrimary, 90)));
+            row.addView(navButton(false, st.offset < oldest, () -> pageTimeline(st, tl, 1)));
+            row.addView(navButton(true, st.offset > 0, () -> pageTimeline(st, tl, -1)));
         }
         card.addView(row);
 
-        final TextView big = ui.text(Ui.fmt(total), 44, ui.onPrimary, false);
+        final TextView big = ui.text(Ui.fmt(total), 44, ui.text, false);
         big.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         big.setPadding(0, ui.dp(4), 0, ui.dp(0));
         card.addView(big);
@@ -1475,8 +1469,8 @@ public class MainActivity extends Activity {
         clp.topMargin = ui.dp(10);
         if (timeline) {
             TimelineChart tc = new TimelineChart(this);
-            tc.setColors(barColor, Ui.mix(ui.primary, ui.onPrimary, 0.45f), Ui.alpha(ui.onPrimary, 80), Ui.alpha(ui.onPrimary, 210));
-            if (pkg == null && st.range == Periods.DAY) tc.setGoal(ui.goalMs() / 60000f, 0xFFFFD54F);
+            tc.setColors(barColor, ui.track, ui.track, ui.text2);
+            if (pkg == null && st.range == Periods.DAY) tc.setGoal(ui.goalMs() / 60000f, ui.warn);
             tc.setLayoutParams(clp);
             int slot = st.slot == UNSET ? tl.visible - 1 : Math.min(st.slot, tl.visible - 1);
             tc.setData(tl.v, tl.l1, tl.l2, tl.col, tl.visible, slot, st.offset);
@@ -1494,12 +1488,12 @@ public class MainActivity extends Activity {
         } else {
             float[] v = Periods.values(p, store.dayTotals(pkg, p.chartMin, p.chartMax));
             ChartView cv = new ChartView(this);
-            cv.setColors(barColor, Ui.alpha(ui.onPrimary, 90), Ui.alpha(ui.onPrimary, 80), Ui.alpha(ui.onPrimary, 210));
+            cv.setColors(barColor, ui.track, ui.track, ui.text2);
             if (pkg == null) {
                 int[] bc = new int[p.n];
-                for (int i = 0; i < p.n; i++) bc[i] = v[i] / p.barDays > ui.goalMs() ? OVER : barColor;
+                for (int i = 0; i < p.n; i++) bc[i] = v[i] / p.barDays > ui.goalMs() ? ui.bad : barColor;
                 cv.setBarColors(bc);
-                if (p.barDays == 1) cv.setGoal(ui.goalMs() / 60000f, 0xFFFFD54F);
+                if (p.barDays == 1) cv.setGoal(ui.goalMs() / 60000f, ui.warn);
             }
             cv.setLayoutParams(clp);
             cv.set(v, p.bl, st.sel, p.skip);
@@ -1520,7 +1514,7 @@ public class MainActivity extends Activity {
             card.addView(cv);
         }
         TextView hint = ui.text(timeline ? "Slide across the bars · arrows change the page" : "Tap or slide across the bars",
-                11.5f, Ui.alpha(ui.onPrimary, 170), false);
+                11.5f, ui.text2, false);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(0, ui.dp(4), 0, 0);
         card.addView(hint);

@@ -98,12 +98,7 @@ final class Ui {
 
     /** Previous / next chevron: a drawn arrow in a plain 40dp touch area, no circle. */
     View chevron(boolean right, boolean enabled, Runnable r) {
-        return chevron(right, enabled, r, text, alpha(text2, 70));
-    }
-
-    /** Chevron with explicit colours, for use on the accent-coloured cards. */
-    View chevron(boolean right, boolean enabled, Runnable r, int onColor, int offColor) {
-        final int color = enabled ? onColor : offColor;
+        final int color = enabled ? text : alpha(text2, 70);
         final float d = density;
         View v = new View(act) {
             private final Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);

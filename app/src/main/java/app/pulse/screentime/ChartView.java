@@ -172,7 +172,7 @@ final class ChartView extends View {
                 cv.drawLine(left, gy, w, gy, grid);
                 txt.setColor(goalColor);
                 txt.setTextAlign(Paint.Align.RIGHT);
-                cv.drawText("goal", left - 8 * dp, gy + 4 * dp, txt);
+                cv.drawText("goal", w - 2 * dp, gy - 5 * dp, txt);
                 txt.setColor(cText);
             }
         }
@@ -186,7 +186,7 @@ final class ChartView extends View {
             float hh = (bottom - top) * Math.min(1f, vals[i] / 60000f / step) * anim;
             int color = barColors != null && i < barColors.length ? barColors[i] : cOn;
             int drawColor = sel < 0 || sel == i ? color
-                    : barColors != null ? Ui.alpha(Ui.mix(color, cOn, 0.55f), 120) : cOff;
+                    : barColors != null ? Ui.mix(color, cOff, 0.7f) : cOff;
             if (vals[i] > 0) {
                 hh = Math.max(hh, rad * 1.2f * anim);
                 bar.setColor(drawColor);
