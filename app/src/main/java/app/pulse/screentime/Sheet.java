@@ -17,6 +17,7 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
 import java.util.function.BiConsumer;
+import java.util.function.IntConsumer;
 import java.util.function.Consumer;
 
 /** The app's own pop-ups (confirm, text input, date range), drawn in the app's colours. */
@@ -84,6 +85,115 @@ final class Sheet {
                     onOk.run();
                 })));
         d.show();
+    }
+
+    // ------------------------------------------------------------ choose
+
+    /** A list of options; tapping one closes the pop-up and reports its index. */
+    static void choose(Ui ui, String title, String note, String[] options, int selected, IntConsumer onPick) {
+        LinearLayout c = ui.vbox();
+        c.addView(ui.text(title, 20, ui.text, true));
+        if (note != null) {
+            TextView m = ui.text(note, 13, ui.text2, false);
+            m.setPadding(0, ui.dp(6), 0, 0);
+            c.addView(m);
+        }
+        final Dialog d = frame(ui, c);
+        LinearLayout list = ui.vbox();
+        list.setPadding(0, ui.dp(12), 0, 0);
+        for (int i = 0; i < options.length; i++) {
+            final int k = i;
+            boolean on = i == selected;
+            TextView t = ui.text(options[i] + (on ? "   ✓" : ""), 16, on ? ui.primary : ui.text, on);
+            t.setGravity(Gravity.CENTER_VERTICAL);
+            t.setMinHeight(ui.dp(48));
+            t.setPadding(ui.dp(16), 0, ui.dp(16), 0);
+            t.setBackground(ui.rect(on ? ui.chip : 0, 16));
+            t.setOnClickListener(v -> {
+                d.dismiss();
+                onPick.accept(k);
+            });
+            list.addView(t, ui.lp(-1, -2, 0, 0, 2, 0, 0));
+        }
+        c.addView(list);
+        c.addView(buttons(ui, button(ui, "Cancel", ui.text2, 0, d::dismiss)));
+        d.show();
+    }
+
+    // ------------------------------------------------------------ arrange
+
+    interface Arranged {
+        void done(int[] order, boolean[] shown);
+    }
+
+    /**
+     * Reorder and show/hide a list of sections. `order` holds section ids in display order; `shown` is indexed by id.
+     * `defOrder` is what "Reset" restores.
+     */
+    static void arrange(Ui ui, String title, String note, String[] names, int[] order, boolean[] shown,
+                        int[] defOrder, Arranged onDone) {
+        final int[] ord = order.clone();
+        final boolean[] on = shown.clone();
+        LinearLayout c = ui.vbox();
+        c.addView(ui.text(title, 20, ui.text, true));
+        TextView m = ui.text(note, 13, ui.text2, false);
+        m.setPadding(0, ui.dp(6), 0, ui.dp(8));
+        c.addView(m);
+        final LinearLayout list = ui.vbox();
+        c.addView(list);
+        final Dialog d = frame(ui, c);
+        final Runnable[] rebuild = new Runnable[1];
+        rebuild[0] = () -> {
+            list.removeAllViews();
+            for (int p = 0; p < ord.length; p++) {
+                final int pos = p, id = ord[p];
+                LinearLayout row = ui.hbox();
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(ui.dp(14), 0, ui.dp(6), 0);
+                row.setBackground(ui.rect(ui.bg, 16));
+                TextView name = ui.text(names[id], 15, on[id] ? ui.text : Ui.alpha(ui.text2, 170), true);
+                name.setSingleLine(true);
+                row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+                row.addView(arrow(ui, "▲", pos > 0, () -> {
+                    int t = ord[pos]; ord[pos] = ord[pos - 1]; ord[pos - 1] = t;
+                    rebuild[0].run();
+                }));
+                row.addView(arrow(ui, "▼", pos < ord.length - 1, () -> {
+                    int t = ord[pos]; ord[pos] = ord[pos + 1]; ord[pos + 1] = t;
+                    rebuild[0].run();
+                }));
+                TextView vis = ui.text(on[id] ? "Shown" : "Hidden", 13, on[id] ? ui.onPrimary : ui.text2, true);
+                vis.setGravity(Gravity.CENTER);
+                vis.setBackground(ui.rect(on[id] ? ui.primary : ui.chip, 16));
+                vis.setOnClickListener(v -> {
+                    on[id] = !on[id];
+                    rebuild[0].run();
+                });
+                row.addView(vis, ui.lp(ui.dp(68), ui.dp(32), 0, 6, 0, 4, 0));
+                list.addView(row, ui.lp(-1, ui.dp(52), 0, 0, 6, 0, 0));
+            }
+        };
+        rebuild[0].run();
+        c.addView(buttons(ui,
+                button(ui, "Reset", ui.text2, 0, () -> {
+                    System.arraycopy(defOrder, 0, ord, 0, ord.length);
+                    java.util.Arrays.fill(on, true);
+                    rebuild[0].run();
+                }),
+                button(ui, "Done", ui.onPrimary, ui.primary, () -> {
+                    d.dismiss();
+                    onDone.done(ord, on);
+                })));
+        d.show();
+    }
+
+    private static TextView arrow(Ui ui, String glyph, boolean enabled, Runnable r) {
+        TextView t = ui.text(glyph, 15, enabled ? ui.text : Ui.alpha(ui.text2, 70), false);
+        t.setGravity(Gravity.CENTER);
+        t.setMinWidth(ui.dp(40));
+        t.setMinHeight(ui.dp(44));
+        if (enabled) t.setOnClickListener(v -> r.run());
+        return t;
     }
 
     // ------------------------------------------------------------ input

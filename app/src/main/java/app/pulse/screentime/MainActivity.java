@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
 
     /** Range / offset / selected-bar state for one chart (the dashboard has one, app detail another). */
     private static final class St {
-        int range = Periods.WEEK, offset = 0, sel = UNSET;
+        int range = Periods.WEEK, offset = 0, sel = UNSET, slot = UNSET;
         int customA = Periods.keyDaysAgo(13), customB = Periods.keyDaysAgo(0);
         Period p;
     }
@@ -219,6 +219,7 @@ public class MainActivity extends Activity {
         det.range = Periods.MONTH;
         det.offset = 0;
         det.sel = UNSET;
+        det.slot = UNSET;
         render(true);
     }
 
@@ -232,6 +233,56 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- HOME
 
+    private static final String[] HOME_NAMES = {"Screen time card", "This week & month", "Most used today", "Activity calendar"};
+    private static final int[] HOME_DEFAULT = {0, 1, 2, 3};
+    private static final String[] HERO_CHIP = {"Today", "Week", "Month", "Quarter", "Year", "Custom"};
+    private static final String[] HERO_WORD = {"today", "this week", "this month", "this quarter", "this year"};
+
+    /** Section ids in the order the user chose; always a full set of every id. */
+    private int[] homeOrder() {
+        int[] out = new int[HOME_NAMES.length];
+        boolean[] seen = new boolean[HOME_NAMES.length];
+        int n = 0;
+        for (String part : ui.sp.getString(Ui.K_HOME, "").split(",")) {
+            try {
+                int id = Integer.parseInt(part.trim());
+                if (id >= 0 && id < out.length && !seen[id]) {
+                    seen[id] = true;
+                    out[n++] = id;
+                }
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        for (int id = 0; id < out.length; id++) if (!seen[id]) out[n++] = id;
+        return out;
+    }
+
+    /** Indexed by section id. */
+    private boolean[] homeShown() {
+        boolean[] on = new boolean[HOME_NAMES.length];
+        java.util.Arrays.fill(on, true);
+        for (String part : ui.sp.getString(Ui.K_HOMEOFF, "").split(",")) {
+            try {
+                int id = Integer.parseInt(part.trim());
+                if (id >= 0 && id < on.length) on[id] = false;
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return on;
+    }
+
+    private void customizeHome() {
+        Sheet.arrange(ui, "Customize Home",
+                "Use the arrows to move a card and tap Shown / Hidden to show or hide it.",
+                HOME_NAMES, homeOrder(), homeShown(), HOME_DEFAULT, (order, shown) -> {
+                    StringBuilder o = new StringBuilder(), off = new StringBuilder();
+                    for (int id : order) o.append(o.length() == 0 ? "" : ",").append(id);
+                    for (int id = 0; id < shown.length; id++) if (!shown[id]) off.append(off.length() == 0 ? "" : ",").append(id);
+                    ui.sp.edit().putString(Ui.K_HOME, o.toString()).putString(Ui.K_HOMEOFF, off.toString()).apply();
+                    render(false);
+                });
+    }
+
     private View homeScreen() {
         LinearLayout l = ui.vbox();
         Calendar now = Calendar.getInstance();
@@ -243,73 +294,180 @@ public class MainActivity extends Activity {
         date.setPadding(0, ui.dp(4), 0, ui.dp(16));
         l.addView(date);
 
-        int tk = Periods.keyDaysAgo(0), yk = Periods.keyDaysAgo(1);
-        long today = store.total(null, tk, tk), yest = store.total(null, yk, yk);
+        boolean[] shown = homeShown();
+        boolean first = true;
+        for (int id : homeOrder()) {
+            if (!shown[id]) continue;
+            View v = id == 0 ? heroSection() : id == 1 ? tilesSection() : id == 2 ? topTodaySection()
+                    : activitySection(null, false, 12);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = first ? 0 : ui.dp(12);
+            l.addView(v, lp);
+            first = false;
+        }
 
-        // Hero card in the accent colour. Tap or slide over the bars to look at another day.
+        TextView cust = ui.text("✎  Customize Home", 13, ui.text2, true);
+        cust.setGravity(Gravity.CENTER);
+        cust.setMinHeight(ui.dp(44));
+        cust.setOnClickListener(v -> customizeHome());
+        l.addView(cust, ui.lp(-1, -2, 0, 0, 14, 0, 0));
+        return l;
+    }
+
+    /** Period the Home card shows, picked from a list; "Custom range" opens the date picker. */
+    private void chooseHeroPeriod() {
+        String[] names = {"Today", "This week", "This month", "This quarter", "This year", "Custom range…"};
+        Sheet.choose(ui, "Home card shows", "Hold the card any time to change this.", names,
+                ui.sp.getInt(Ui.K_HERO, 0), i -> {
+                    if (i == Periods.CUSTOM) {
+                        Sheet.range(ui, sunday(), ui.sp.getInt(Ui.K_HEROA, Periods.keyDaysAgo(29)),
+                                ui.sp.getInt(Ui.K_HEROB, Periods.keyDaysAgo(0)), Periods.keyDaysAgo(0), (a, b) -> {
+                                    ui.sp.edit().putInt(Ui.K_HERO, Periods.CUSTOM).putInt(Ui.K_HEROA, a)
+                                            .putInt(Ui.K_HEROB, b).apply();
+                                    render(false);
+                                });
+                    } else {
+                        ui.sp.edit().putInt(Ui.K_HERO, i).apply();
+                        render(false);
+                    }
+                });
+    }
+
+    /**
+     * The accent-coloured card. Shows today by default (with the last 7 days as bars); press and hold, or tap the
+     * chip, to show this week / month / quarter / year or any date range instead.
+     */
+    private View heroSection() {
+        int mode = ui.sp.getInt(Ui.K_HERO, 0);
+        if (mode < 0 || mode > Periods.CUSTOM) mode = 0;
+        final int m = mode;
+        final Period hp = m == 0 ? Periods.build(Periods.DAY, 0, sunday())
+                : m == Periods.CUSTOM ? Periods.buildCustom(ui.sp.getInt(Ui.K_HEROA, Periods.keyDaysAgo(29)),
+                        ui.sp.getInt(Ui.K_HEROB, Periods.keyDaysAgo(0)))
+                : Periods.build(m, 0, sunday());
+        final float[] hv = Periods.values(hp, store.dayTotals(null, hp.chartMin, hp.chartMax));
+
         LinearLayout hero = ui.vbox();
         hero.setBackground(ui.rect(ui.primary, 32));
-        hero.setPadding(ui.dp(22), ui.dp(20), ui.dp(22), ui.dp(14));
-        final TextView heroLabel = ui.text("Screen time today", 14, Ui.alpha(ui.onPrimary, 200), false);
-        hero.addView(heroLabel);
-        final TextView big = ui.text(Ui.fmt(today), 52, ui.onPrimary, false);
+        hero.setPadding(ui.dp(22), ui.dp(16), ui.dp(22), ui.dp(14));
+        hero.setOnLongClickListener(v -> {
+            hero.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            chooseHeroPeriod();
+            return true;
+        });
+
+        LinearLayout top = ui.hbox();
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        final TextView heroLabel = ui.text("", 14, Ui.alpha(ui.onPrimary, 200), false);
+        top.addView(heroLabel, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView chip = ui.text(HERO_CHIP[m] + "  ▾", 12.5f, ui.onPrimary, true);
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(ui.dp(12), 0, ui.dp(12), 0);
+        chip.setBackground(ui.rect(Ui.alpha(ui.onPrimary, 46), 15));
+        chip.setOnClickListener(v -> chooseHeroPeriod());
+        top.addView(chip, new LinearLayout.LayoutParams(-2, ui.dp(30)));
+        hero.addView(top);
+
+        final TextView big = ui.text("", 52, ui.onPrimary, false);
         big.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-        big.setPadding(0, ui.dp(6), 0, ui.dp(2));
+        big.setPadding(0, ui.dp(4), 0, ui.dp(2));
         hero.addView(big);
 
         final LinearLayout pills = ui.hbox();
         pills.setPadding(0, ui.dp(8), 0, 0);
-        heroPills(pills, today, yest, "yesterday");
         hero.addView(pills);
 
-        final Period d7 = Periods.build(Periods.DAY, 0, sunday());
-        final float[] d7v = Periods.values(d7, store.dayTotals(null, d7.chartMin, d7.chartMax));
         final ChartView cv = new ChartView(this);
         cv.setCompact(true);
         cv.setColors(ui.onPrimary, Ui.alpha(ui.onPrimary, 90), 0, Ui.alpha(ui.onPrimary, 200));
         cv.setLayoutParams(ui.lp(-1, ui.dp(130), 0, 0, 12, 0, 0));
-        cv.set(d7v, d7.bl, d7.defSel, 1);
-        if (!"home".equals(lastAnimKey)) cv.animateIn();
-        lastAnimKey = "home";
-        final java.util.function.IntConsumer show = i -> {
-            int k = d7.bs[i];
-            long t = store.total(null, k, k);
-            int pk = Periods.keyAdd(k, -1);
-            heroLabel.setText(i == d7.defSel ? "Screen time today" : d7.bf[i]);
+        String key = "home" + m;
+        if (!key.equals(lastAnimKey)) cv.animateIn();
+        lastAnimKey = key;
+        cv.setOnLongPress(this::chooseHeroPeriod);
+
+        final int[] selected = {m == 0 ? hp.defSel : -1};
+        final Runnable show = () -> {
+            int i = selected[0];
+            long t, prev, perDay;
+            String label, prevWord;
+            if (m == 0) {
+                int k = hp.bs[i];
+                t = store.total(null, k, k);
+                int pk = Periods.keyAdd(k, -1);
+                prev = store.total(null, pk, pk);
+                perDay = t;
+                label = i == hp.defSel ? "Screen time today" : hp.bf[i];
+                prevWord = i == hp.defSel ? "yesterday" : "the day before";
+            } else if (i < 0) {
+                t = store.total(null, hp.startKey, hp.endKey);
+                int days = store.daysWithData(null, hp.startKey, hp.endKey);
+                perDay = days > 0 ? t / days : t;
+                if (m == Periods.CUSTOM) {
+                    int len = (int) Math.round((Periods.fromKey(hp.endKey).getTimeInMillis()
+                            - Periods.fromKey(hp.startKey).getTimeInMillis()) / 86400000.0) + 1;
+                    prev = store.total(null, Periods.keyAdd(hp.startKey, -len), Periods.keyAdd(hp.startKey, -1));
+                    prevWord = "previous " + len + " days";
+                    label = "Screen time · " + hp.label;
+                } else {
+                    Periods.Unit pu = Periods.unit(m, 1, sunday());
+                    prev = store.total(null, pu.startKey, pu.endKey);
+                    prevWord = Periods.previousWord(m);
+                    label = "Screen time " + HERO_WORD[m];
+                }
+            } else {
+                t = (long) hv[i];
+                int days = store.daysWithData(null, hp.bs[i], hp.be[i]);
+                perDay = days > 0 ? t / days : t;
+                prev = i > 0 ? (long) hv[i - 1] : 0;
+                prevWord = hp.barDays == 1 ? "the day before" : hp.barDays == 7 ? "previous week" : "previous month";
+                label = hp.bf[i];
+            }
+            heroLabel.setText(label);
             big.setText(Ui.fmt(t));
-            heroPills(pills, t, store.total(null, pk, pk), i == d7.defSel ? "yesterday" : "the day before");
-            cv.set(d7v, d7.bl, i, 1);
+            heroPills(pills, t, prev, prevWord, perDay);
+            cv.set(hv, hp.bl, selected[0], hp.skip);
         };
+        show.run();
         cv.setOnBar(new ChartView.OnBar() {
             @Override
             public void onScrub(int i) {
-                show.accept(i);
+                selected[0] = i;
+                show.run();
             }
 
             @Override
             public void onPick(int i, boolean scrubbed) {
-                show.accept(i);
+                // In the period views, tapping the selected bar again goes back to the whole period.
+                selected[0] = (m != 0 && !scrubbed && i == selected[0]) ? -1 : i;
+                show.run();
             }
         });
         hero.addView(cv);
-        TextView hint = ui.text("Tap or slide across the bars", 11.5f, Ui.alpha(ui.onPrimary, 170), false);
+        TextView hint = ui.text(m == 0 ? "Tap or slide across the bars · hold to change period"
+                : "Tap a bar · hold the card to change period", 11.5f, Ui.alpha(ui.onPrimary, 170), false);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(0, ui.dp(2), 0, 0);
         hero.addView(hint, new LinearLayout.LayoutParams(-1, -2));
-        l.addView(hero);
+        return hero;
+    }
 
-        // Week / month tiles.
+    /** Week / month totals side by side. */
+    private View tilesSection() {
         Period w = Periods.build(Periods.WEEK, 0, sunday());
         Period m = Periods.build(Periods.MONTH, 0, sunday());
         LinearLayout tiles = ui.hbox();
-        tiles.setPadding(0, ui.dp(12), 0, 0);
         tiles.addView(tile("This week", w.startKey, w.endKey, null), ui.lp(0, -2, 1f, 0, 0, 6, 0));
         tiles.addView(tile("This month", m.startKey, m.endKey, null), ui.lp(0, -2, 1f, 6, 0, 0, 0));
-        l.addView(tiles);
+        return tiles;
+    }
 
-        // Top apps today.
+    /** The most-used apps today, with a link to Insights. */
+    private View topTodaySection() {
+        int tk = Periods.keyDaysAgo(0);
+        LinearLayout box = ui.vbox();
         LinearLayout head = ui.hbox();
-        head.setPadding(ui.dp(4), ui.dp(22), ui.dp(4), ui.dp(8));
+        head.setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(8));
         head.addView(ui.text("Most used today", 18, ui.text, true), new LinearLayout.LayoutParams(0, -2, 1f));
         TextView all = ui.text("See all", 14, ui.primary, true);
         all.setPadding(ui.dp(8), ui.dp(4), ui.dp(4), ui.dp(4));
@@ -318,10 +476,11 @@ public class MainActivity extends Activity {
             dash.range = Periods.DAY;
             dash.offset = 0;
             dash.sel = UNSET;
+            dash.slot = UNSET;
             render(true);
         });
         head.addView(all);
-        l.addView(head);
+        box.addView(head);
 
         List<Object[]> apps = store.apps(tk, tk, 4);
         LinearLayout card = ui.card();
@@ -341,20 +500,22 @@ public class MainActivity extends Activity {
                 card.addView(appRow((String) o[0], Ui.fmt(ms), ms / (float) top, 0, ui.rank(i++)));
             }
         }
-        l.addView(card);
-        l.addView(activitySection(null, false));
-        return l;
+        box.addView(card);
+        return box;
     }
 
-    /** "vs yesterday" change and the Low / Moderate / Over goal level for one day. */
-    private void heroPills(LinearLayout pills, long t, long prev, String prevWord) {
+    /**
+     * The change against the previous period and the Low / Moderate / Over goal level. `perDay` is the average day
+     * the level is judged on (the total itself for a single day). A muted pill stands in when there is nothing
+     * to compare with, so the card keeps its height.
+     */
+    private void heroPills(LinearLayout pills, long t, long prev, String prevWord, long perDay) {
         pills.removeAllViews();
-        if (prev > 0) {
-            pills.addView(pill(compare(t, prev, prevWord), t <= prev ? ui.good : ui.bad), ui.lp(-2, -2, 0, 0, 0, 8, 0));
-        }
-        double f = t / (double) ui.goalMs();
+        pills.addView(prev > 0 ? pill(compare(t, prev, prevWord), t <= prev ? ui.good : ui.bad)
+                : pill("No data for " + prevWord, ui.text2), ui.lp(-2, -2, 0, 0, 0, 8, 0));
+        double f = perDay / (double) ui.goalMs();
         String lvl = f <= 0.5 ? "Low" : f <= 1 ? "Moderate" : "Over goal";
-        pills.addView(pill("● " + lvl + " · goal " + ui.goalName(), ui.statusColor(t)));
+        pills.addView(pill("● " + lvl, ui.statusColor(perDay)));
     }
 
     private View tile(String label, int a, int b, String pkg) {
@@ -377,9 +538,18 @@ public class MainActivity extends Activity {
     private TextView pill(CharSequence s, int color) {
         TextView t = ui.text("", 13, color, true);
         t.setText(s);
-        t.setPadding(ui.dp(10), ui.dp(5), ui.dp(10), ui.dp(5));
+        fixPill(t);
         t.setBackground(ui.rect(ui.card, 14));
         return t;
+    }
+
+    /** Same size for every info pill, so a pill with an arrow glyph and one without are equally tall. */
+    private void fixPill(TextView t) {
+        t.setIncludeFontPadding(false);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setSingleLine(true);
+        t.setPadding(ui.dp(10), 0, ui.dp(10), 0);
+        t.setHeight(ui.dp(30));
     }
 
     private static String compare(long now, long prev, String what) {
@@ -620,10 +790,14 @@ public class MainActivity extends Activity {
 
     /** "Activity" title with year arrows, then the full-year box grid. Always a whole year. */
     private View activitySection(String pkg, boolean relative) {
+        return activitySection(pkg, relative, 22);
+    }
+
+    private View activitySection(String pkg, boolean relative, int topPadDp) {
         int year = Calendar.getInstance().get(Calendar.YEAR) - heatYearOff;
         LinearLayout box = ui.vbox();
         LinearLayout r = ui.hbox();
-        r.setPadding(ui.dp(4), ui.dp(22), 0, ui.dp(4));
+        r.setPadding(ui.dp(4), ui.dp(topPadDp), 0, ui.dp(4));
         r.addView(ui.text("Activity", 18, ui.text, true), new LinearLayout.LayoutParams(0, -2, 1f));
         r.addView(navButton(false, true, () -> {
             heatYearOff++;
@@ -874,7 +1048,10 @@ public class MainActivity extends Activity {
         pr.setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(18));
         pr.addView(ui.text("Daily screen-time goal", 15, ui.text, true));
         pr.addView(note("Colours follow this: green under half the goal, orange up to it, red beyond it."));
-        View goal = ui.chips(Ui.GOAL_NAMES, ui.sp.getInt(Ui.K_GOAL, 2), i -> {
+        String[] goalNames = Ui.GOAL_NAMES.clone();
+        boolean customGoal = ui.sp.getInt(Ui.K_GOAL, 2) == Ui.GOALS_H.length;
+        if (customGoal) goalNames[Ui.GOALS_H.length] = Ui.fmt(ui.goalMs()); // e.g. "2h 30m" instead of "Custom"
+        View goal = ui.chips(goalNames, ui.sp.getInt(Ui.K_GOAL, 2), i -> {
             if (i == Ui.GOALS_H.length) {
                 askCustomGoal();
                 return;
@@ -885,6 +1062,11 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2);
         gl.topMargin = ui.dp(2);
         pr.addView(goal, gl);
+        if (customGoal) {
+            TextView cg = note("Your goal is " + Ui.fmt(ui.goalMs()) + " a day. Tap it to change.");
+            cg.setPadding(0, ui.dp(8), 0, 0);
+            pr.addView(cg);
+        }
 
         TextView dd0 = ui.text("Insights opens on", 15, ui.text, true);
         dd0.setPadding(0, ui.dp(20), 0, 0);
@@ -894,9 +1076,19 @@ public class MainActivity extends Activity {
             dash.range = i;
             dash.offset = 0;
             dash.sel = UNSET;
+            dash.slot = UNSET;
             render(false);
         });
         pr.addView(ddc, ui.lp(-1, -2, 0, 0, 10, 0, 0));
+
+        TextView hm0 = ui.text("Home screen", 15, ui.text, true);
+        hm0.setPadding(0, ui.dp(20), 0, 0);
+        pr.addView(hm0);
+        pr.addView(note("Move or hide the cards on Home. Press and hold the top card on Home to show a week, month, "
+                + "quarter, year or your own dates."));
+        TextView hmBtn = pill("Customize Home", ui.primary, false, this::customizeHome);
+        hmBtn.setPadding(ui.dp(18), 0, ui.dp(18), 0);
+        pr.addView(hmBtn, ui.lp(-2, -2, 0, 0, 2, 0, 0));
 
         TextView ps0 = ui.text("Pie chart style", 15, ui.text, true);
         ps0.setPadding(0, ui.dp(20), 0, 0);
@@ -1129,6 +1321,7 @@ public class MainActivity extends Activity {
             st.range = i;
             st.offset = 0;
             st.sel = UNSET;
+            st.slot = UNSET;
             render(false);
         });
         LinearLayout box = ui.vbox();
@@ -1137,15 +1330,77 @@ public class MainActivity extends Activity {
         return box;
     }
 
-    /** The big card: period, total, comparison pills and an interactive bar chart. */
+    /** Everything the timeline chart needs: one entry per unit, newest first. */
+    private static final class TL {
+        float[] v;
+        String[] l1, l2, full;
+        int[] col;
+        int visible;
+    }
+
+    private static final int[] VISIBLE = {7, 6, 6, 4, 3};
+
+    private TL timeline(int range, String pkg, int barColor) {
+        boolean sf = sunday();
+        int maxBack = Periods.maxBack(range, store.firstDay(), sf);
+        int n = maxBack + 1;
+        TL t = new TL();
+        t.v = new float[n];
+        t.l1 = new String[n];
+        t.l2 = new String[n];
+        t.full = new String[n];
+        t.col = new int[n];
+        t.visible = VISIBLE[Math.min(range, VISIBLE.length - 1)];
+
+        Map<Integer, Long> m = store.dayTotals(pkg, Periods.unit(range, maxBack, sf).startKey, Periods.keyDaysAgo(0));
+        int[] keys = new int[m.size()];
+        int k = 0;
+        for (Integer key : m.keySet()) keys[k++] = key;
+        java.util.Arrays.sort(keys);
+        long[] cum = new long[keys.length + 1];
+        for (int i = 0; i < keys.length; i++) cum[i + 1] = cum[i] + m.get(keys[i]);
+
+        for (int back = 0; back < n; back++) {
+            Periods.Unit u = Periods.unit(range, back, sf);
+            int lo = lowerBound(keys, u.startKey), hi = lowerBound(keys, u.endKey + 1);
+            long ms = cum[hi] - cum[lo];
+            int days = hi - lo;
+            t.v[back] = ms;
+            t.l1[back] = u.l1;
+            t.l2[back] = u.l2;
+            t.full[back] = u.full;
+            t.col[back] = pkg == null && days > 0 && ms / days > ui.goalMs() ? ui.bad : barColor;
+        }
+        return t;
+    }
+
+    /** Index of the first element >= x in a sorted array. */
+    private static int lowerBound(int[] a, int x) {
+        int lo = 0, hi = a.length;
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (a[mid] < x) lo = mid + 1;
+            else hi = mid;
+        }
+        return lo;
+    }
+
+    /**
+     * The big card: period, total, comparison pills and the chart. Day / Week / Month / Quarter / Year show a
+     * chart you swipe through (one bar per day / week / ...); Custom shows the bars inside the chosen dates.
+     */
     private View rangeCard(St st, String pkg, int barColor) {
+        final boolean timeline = st.range != Periods.CUSTOM;
+        final TL tl = timeline ? timeline(st.range, pkg, barColor) : null;
+        if (timeline) st.offset = Math.max(0, Math.min(tl.v.length - 1, st.offset));
         st.p = buildPeriod(st);
-        if (st.sel == UNSET) st.sel = st.p.defSel;
+        if (timeline) st.sel = -1;
+        else if (st.sel == UNSET) st.sel = st.p.defSel;
         final Period p = st.p;
         int a = st.sel >= 0 ? p.bs[st.sel] : p.startKey;
         int b = st.sel >= 0 ? p.be[st.sel] : p.endKey;
         long total = store.total(pkg, a, b);
-        String key = pkg + "|" + st.range + "|" + st.offset + "|" + (pkg == null);
+        String key = timeline ? pkg + "|" + st.range + "|tl" : pkg + "|" + st.range + "|" + st.offset + "|" + (pkg == null);
         final boolean animate = !key.equals(lastAnimKey);
         lastAnimKey = key;
 
@@ -1153,21 +1408,21 @@ public class MainActivity extends Activity {
         card.setPadding(ui.dp(18), ui.dp(14), ui.dp(16), ui.dp(16));
 
         LinearLayout row = ui.hbox();
-        final TextView mid = ui.text(st.sel >= 0 ? p.bf[st.sel] : p.label, 15, ui.text2, true);
+        final TextView mid = ui.text(timeline ? tl.full[st.offset] : st.sel >= 0 ? p.bf[st.sel] : p.label,
+                15, ui.text2, true);
         row.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
-        if (st.range == Periods.CUSTOM) {
+        if (!timeline) {
             TextView ch = pill("Change dates", ui.text, ui.chip);
             ch.setOnClickListener(v -> pickCustom(st));
             row.addView(ch);
         } else {
-            row.addView(navButton(false, true, () -> {
+            final int oldest = tl.v.length - 1;
+            row.addView(navButton(false, st.offset < oldest, () -> {
                 st.offset++;
-                st.sel = UNSET;
                 render(false);
             }));
             row.addView(navButton(true, st.offset > 0, () -> {
                 st.offset--;
-                st.sel = UNSET;
                 render(false);
             }));
         }
@@ -1184,46 +1439,65 @@ public class MainActivity extends Activity {
             va.start();
         }
 
-        LinearLayout pills = comparePills(st, pkg, a, b, total);
-        if (pills != null) card.addView(pills);
+        card.addView(comparePills(st, pkg, a, b, total));
 
-        float[] v = Periods.values(p, store.dayTotals(pkg, p.chartMin, p.chartMax));
-        ChartView cv = new ChartView(this);
-        cv.setColors(barColor, ui.track, ui.track, ui.text2);
-        if (pkg == null) {
-            // Overall charts: accent colour, red when that day (or week/month's average day) is over the goal.
-            int[] bc = new int[p.n];
-            for (int i = 0; i < p.n; i++) bc[i] = v[i] / p.barDays > ui.goalMs() ? ui.bad : barColor;
-            cv.setBarColors(bc);
-            if (p.barDays == 1) cv.setGoal(ui.goalMs() / 60000f, ui.warn);
-        }
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, ui.dp(210));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, ui.dp(timeline ? 232 : 210));
         clp.topMargin = ui.dp(10);
-        cv.setLayoutParams(clp);
-        cv.set(v, p.bl, st.sel, p.skip);
-        if (animate) cv.animateIn();
-        cv.setOnBar(new ChartView.OnBar() {
-            @Override
-            public void onScrub(int i) {
-                mid.setText(p.bf[i]);
-                big.setText(Ui.fmt(store.total(pkg, p.bs[i], p.be[i])));
+        if (timeline) {
+            TimelineChart tc = new TimelineChart(this);
+            tc.setColors(barColor, ui.track, ui.track, ui.text2, Ui.alpha(ui.text2, 28));
+            if (pkg == null && st.range == Periods.DAY) tc.setGoal(ui.goalMs() / 60000f, ui.warn);
+            tc.setLayoutParams(clp);
+            int slot = st.slot == UNSET ? tl.visible - 1 : Math.min(st.slot, tl.visible - 1);
+            tc.setData(tl.v, tl.l1, tl.l2, tl.col, tl.visible, slot, st.offset);
+            if (animate) tc.animateIn();
+            tc.setListener((back, sl, settled) -> {
+                mid.setText(tl.full[back]);
+                big.setText(Ui.fmt((long) tl.v[back]));
+                if (settled && (back != st.offset || sl != st.slot)) {
+                    st.offset = back;
+                    st.slot = sl;
+                    render(false);
+                }
+            });
+            card.addView(tc);
+        } else {
+            float[] v = Periods.values(p, store.dayTotals(pkg, p.chartMin, p.chartMax));
+            ChartView cv = new ChartView(this);
+            cv.setColors(barColor, ui.track, ui.track, ui.text2);
+            if (pkg == null) {
+                int[] bc = new int[p.n];
+                for (int i = 0; i < p.n; i++) bc[i] = v[i] / p.barDays > ui.goalMs() ? ui.bad : barColor;
+                cv.setBarColors(bc);
+                if (p.barDays == 1) cv.setGoal(ui.goalMs() / 60000f, ui.warn);
             }
+            cv.setLayoutParams(clp);
+            cv.set(v, p.bl, st.sel, p.skip);
+            if (animate) cv.animateIn();
+            cv.setOnBar(new ChartView.OnBar() {
+                @Override
+                public void onScrub(int i) {
+                    mid.setText(p.bf[i]);
+                    big.setText(Ui.fmt(store.total(pkg, p.bs[i], p.be[i])));
+                }
 
-            @Override
-            public void onPick(int i, boolean scrubbed) {
-                st.sel = scrubbed ? i : (i == st.sel ? p.defSel : i);
-                render(false);
-            }
-        });
-        card.addView(cv);
-        TextView hint = ui.text("Tap or slide across the bars", 11.5f, ui.text2, false);
+                @Override
+                public void onPick(int i, boolean scrubbed) {
+                    st.sel = scrubbed ? i : (i == st.sel ? p.defSel : i);
+                    render(false);
+                }
+            });
+            card.addView(cv);
+        }
+        TextView hint = ui.text(timeline ? "Swipe to scroll · tap a bar to select" : "Tap or slide across the bars",
+                11.5f, ui.text2, false);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(0, ui.dp(4), 0, 0);
         card.addView(hint);
 
-        String note = trackingNote(p);
         LinearLayout wrap = ui.vbox();
         wrap.addView(card);
+        String note = timeline ? "" : trackingNote(p);
         if (!note.isEmpty()) {
             TextView t = ui.text(note, 12, ui.text2, false);
             t.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), 0);
@@ -1239,41 +1513,43 @@ public class MainActivity extends Activity {
     private TextView pill(CharSequence s, int color, int bg) {
         TextView t = ui.text("", 13, color, true);
         t.setText(s);
-        t.setPadding(ui.dp(10), ui.dp(5), ui.dp(10), ui.dp(5));
+        fixPill(t);
         t.setBackground(ui.rect(bg, 14));
         return t;
     }
 
-    /** "Daily avg …" and a green (less) / red (more) change against the previous period, as pills. */
+    /**
+     * "Daily avg …" and a green (less) / red (more) change against the previous period, as pills. There is always
+     * at least one pill (a muted "No data for …" when there is nothing to compare with), so the card never changes
+     * height and the page below does not jump.
+     */
     private LinearLayout comparePills(St st, String pkg, int a, int b, long total) {
-        String avg = null;
-        long prev = -1;
-        String what;
-        if (st.range == Periods.DAY) {
-            what = "previous day";
-            if (st.sel >= 1) prev = store.total(pkg, st.p.bs[st.sel - 1], st.p.be[st.sel - 1]);
-        } else if (st.sel < 0) {
-            what = "previous " + Periods.NAMES[st.range].toLowerCase(Locale.ROOT);
-            int days = store.daysWithData(pkg, a, b);
-            if (days > 0) avg = "Daily avg " + Ui.fmt(total / days);
-            if (st.range == Periods.CUSTOM) {
-                int len = (int) Math.round((Periods.fromKey(b).getTimeInMillis()
-                        - Periods.fromKey(a).getTimeInMillis()) / 86400000.0) + 1;
-                what = "previous " + len + " days";
-                prev = store.total(pkg, Periods.keyAdd(a, -len), Periods.keyAdd(a, -1));
-            } else {
-                Period pp = Periods.build(st.range, st.offset + 1, sunday());
-                prev = store.total(pkg, pp.startKey, pp.endKey);
-            }
-        } else {
-            return null;
-        }
-        String delta = compare(total, prev, what);
-        if (avg == null && delta.isEmpty()) return null;
         LinearLayout pr = ui.hbox();
         pr.setPadding(0, ui.dp(6), 0, ui.dp(2));
+        String avg = null, what;
+        long prev;
+        if (st.range == Periods.CUSTOM) {
+            if (st.sel >= 0) { // one bar inside the custom range
+                long whole = store.total(pkg, st.p.startKey, st.p.endKey);
+                pr.addView(pill(pct(total, whole) + "% of this range", ui.text2, ui.bg));
+                return pr;
+            }
+            int days = store.daysWithData(pkg, a, b);
+            if (days > 0) avg = "Daily avg " + Ui.fmt(total / days);
+            int len = (int) Math.round((Periods.fromKey(b).getTimeInMillis()
+                    - Periods.fromKey(a).getTimeInMillis()) / 86400000.0) + 1;
+            what = "previous " + len + " days";
+            prev = store.total(pkg, Periods.keyAdd(a, -len), Periods.keyAdd(a, -1));
+        } else {
+            what = Periods.previousWord(st.range);
+            Periods.Unit pu = Periods.unit(st.range, st.offset + 1, sunday());
+            prev = store.total(pkg, pu.startKey, pu.endKey);
+            int days = store.daysWithData(pkg, a, b);
+            if (st.range != Periods.DAY && days > 0) avg = "Daily avg " + Ui.fmt(total / days);
+        }
         if (avg != null) pr.addView(pill(avg, ui.text2, ui.bg), ui.lp(-2, -2, 0, 0, 0, 8, 0));
-        if (!delta.isEmpty()) pr.addView(pill(delta, total <= prev ? ui.good : ui.bad, ui.bg));
+        if (prev > 0) pr.addView(pill(compare(total, prev, what), total <= prev ? ui.good : ui.bad, ui.bg));
+        else pr.addView(pill("No data for " + what, ui.text2, ui.bg));
         return pr;
     }
 

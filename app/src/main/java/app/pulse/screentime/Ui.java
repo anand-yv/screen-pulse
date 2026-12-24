@@ -38,6 +38,11 @@ final class Ui {
     static final String K_DASH = "insightsrange"; // range Insights opens on (0 Day, 1 Week, 2 Month); default Day
     static final String K_PIE = "piestyle";     // 0 classic, 1 material (rounded)
     static final String K_BAR = "barstyle";     // 0 line, 1 wavy
+    static final String K_HERO = "herorange";   // period on the Home card: 0 today, 1 week, 2 month, 3 quarter, 4 year, 5 custom
+    static final String K_HEROA = "heroa";      // custom period start (yyyymmdd)
+    static final String K_HEROB = "herob";      // custom period end
+    static final String K_HOME = "homeorder";   // Home sections, comma-separated ids in display order
+    static final String K_HOMEOFF = "homehidden"; // Home section ids that are hidden, comma-separated
 
     /** GitHub-style five-step scale: light green, green, amber, orange, red. */
     static final int[] LEVELS = {0xFFA5D6A7, 0xFF43A047, 0xFFFFC107, 0xFFFB8C00, 0xFFE53935};

@@ -151,6 +151,113 @@ final class Periods {
         return p;
     }
 
+    // ---------------------------------------------------------------- timeline units
+
+    /** One whole unit of a timeline: a day, week, month, quarter or year, with its labels. */
+    static final class Unit {
+        int startKey, endKey;
+        String full;   // header, e.g. "Today", "15 Dec – 21 Dec", "December 2026", "Q4 2026", "2026"
+        String l1, l2; // two-line axis label, e.g. "Tue" / "22"
+    }
+
+    private static final int MAX_UNITS = 4000;
+
+    /** First and last date of the unit `back` units before the current one (0 = current). */
+    private static Calendar[] bounds(int r, int back, boolean sundayFirst) {
+        Calendar s = Calendar.getInstance();
+        zero(s);
+        Calendar e;
+        switch (r) {
+            case DAY:
+                s.add(Calendar.DAY_OF_YEAR, -back);
+                e = (Calendar) s.clone();
+                break;
+            case WEEK: {
+                int d = sundayFirst ? s.get(Calendar.DAY_OF_WEEK) - 1 : (s.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+                s.add(Calendar.DAY_OF_YEAR, -d - 7 * back);
+                e = (Calendar) s.clone();
+                e.add(Calendar.DAY_OF_YEAR, 6);
+                break;
+            }
+            case MONTH:
+                s.set(Calendar.DAY_OF_MONTH, 1);
+                s.add(Calendar.MONTH, -back);
+                e = (Calendar) s.clone();
+                e.set(Calendar.DAY_OF_MONTH, e.getActualMaximum(Calendar.DAY_OF_MONTH));
+                break;
+            case QUARTER:
+                s.set(Calendar.DAY_OF_MONTH, 1);
+                s.set(Calendar.MONTH, (s.get(Calendar.MONTH) / 3) * 3);
+                s.add(Calendar.MONTH, -3 * back);
+                e = (Calendar) s.clone();
+                e.add(Calendar.MONTH, 3);
+                e.add(Calendar.DAY_OF_YEAR, -1);
+                break;
+            default: // YEAR
+                s.set(Calendar.MONTH, 0);
+                s.set(Calendar.DAY_OF_MONTH, 1);
+                s.add(Calendar.YEAR, -back);
+                e = (Calendar) s.clone();
+                e.set(Calendar.MONTH, 11);
+                e.set(Calendar.DAY_OF_MONTH, 31);
+        }
+        return new Calendar[]{s, e};
+    }
+
+    /** The unit `back` units ago (0 = this day / week / month / quarter / year), with labels. */
+    static Unit unit(int r, int back, boolean sundayFirst) {
+        Calendar[] b = bounds(r, back, sundayFirst);
+        Calendar s = b[0], e = b[1];
+        Locale loc = Locale.getDefault();
+        int thisYear = Calendar.getInstance().get(Calendar.YEAR);
+        Unit u = new Unit();
+        u.startKey = Collector.key(s);
+        u.endKey = Collector.key(e);
+        SimpleDateFormat dm = new SimpleDateFormat("d MMM", loc);
+        switch (r) {
+            case DAY:
+                u.l1 = new SimpleDateFormat("EEE", loc).format(s.getTime());
+                u.l2 = String.valueOf(s.get(Calendar.DAY_OF_MONTH));
+                u.full = back == 0 ? "Today" : new SimpleDateFormat(
+                        s.get(Calendar.YEAR) == thisYear ? "EEE, d MMM" : "EEE, d MMM yyyy", loc).format(s.getTime());
+                break;
+            case WEEK:
+                u.l1 = s.get(Calendar.DAY_OF_MONTH) + "–" + e.get(Calendar.DAY_OF_MONTH);
+                u.l2 = new SimpleDateFormat("MMM", loc).format(s.getTime());
+                u.full = back == 0 ? "This week" : dm.format(s.getTime()) + " – " + dm.format(e.getTime())
+                        + (s.get(Calendar.YEAR) == thisYear ? "" : " " + s.get(Calendar.YEAR));
+                break;
+            case MONTH:
+                u.l1 = new SimpleDateFormat("MMM", loc).format(s.getTime());
+                u.l2 = String.valueOf(s.get(Calendar.YEAR));
+                u.full = new SimpleDateFormat("MMMM yyyy", loc).format(s.getTime());
+                break;
+            case QUARTER:
+                u.l1 = "Q" + (s.get(Calendar.MONTH) / 3 + 1);
+                u.l2 = String.valueOf(s.get(Calendar.YEAR));
+                u.full = u.l1 + " " + u.l2;
+                break;
+            default:
+                u.l1 = String.valueOf(s.get(Calendar.YEAR));
+                u.l2 = "";
+                u.full = u.l1;
+        }
+        return u;
+    }
+
+    /** How many units back the unit holding `firstKey` (the oldest recorded day) is. 0 when there is no data. */
+    static int maxBack(int r, int firstKey, boolean sundayFirst) {
+        if (firstKey <= 0) return 0;
+        int b = 0;
+        while (b < MAX_UNITS && Collector.key(bounds(r, b, sundayFirst)[0]) > firstKey) b++;
+        return b;
+    }
+
+    /** Word for "vs previous ...". */
+    static String previousWord(int r) {
+        return "previous " + NAMES[r].toLowerCase(Locale.ROOT);
+    }
+
     /** A user-picked range: one bar per day up to 31 days, otherwise one bar per week. */
     static Period buildCustom(int a, int b) {
         Period p = new Period();

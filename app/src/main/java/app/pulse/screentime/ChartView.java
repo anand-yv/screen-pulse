@@ -55,6 +55,14 @@ final class ChartView extends View {
     private float downX, downY;
     private int scrubIdx = -1;
     private final int slop;
+    private Runnable onLongPress;
+    private boolean lpFired;
+    private final Runnable lpTask = () -> {
+        if (scrubbing || onLongPress == null) return;
+        lpFired = true;
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        onLongPress.run();
+    };
 
     ChartView(Context c) {
         super(c);
@@ -109,6 +117,11 @@ final class ChartView extends View {
 
     void setOnBar(OnBar l) {
         listener = l;
+    }
+
+    /** Called when the chart is pressed and held without sliding. */
+    void setOnLongPress(Runnable r) {
+        onLongPress = r;
     }
 
     void set(float[] v, String[] l, int selected, int labelSkip) {
@@ -226,12 +239,15 @@ final class ChartView extends View {
                 downX = e.getX();
                 downY = e.getY();
                 scrubbing = false;
+                lpFired = false;
                 scrubIdx = -1;
+                if (onLongPress != null) postDelayed(lpTask, ViewConfiguration.getLongPressTimeout());
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (!scrubbing && Math.abs(e.getX() - downX) > slop
                         && Math.abs(e.getX() - downX) > Math.abs(e.getY() - downY)) {
                     scrubbing = true;
+                    removeCallbacks(lpTask);
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 }
                 if (scrubbing) {
@@ -245,6 +261,11 @@ final class ChartView extends View {
                 }
                 return true;
             case MotionEvent.ACTION_UP:
+                removeCallbacks(lpTask);
+                if (lpFired) {
+                    lpFired = false;
+                    return true;
+                }
                 if (scrubbing) {
                     listener.onPick(scrubIdx >= 0 ? scrubIdx : indexAt(e.getX()), true);
                 } else {
@@ -254,6 +275,7 @@ final class ChartView extends View {
                 scrubbing = false;
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                removeCallbacks(lpTask);
                 scrubbing = false;
                 return true;
             default:
