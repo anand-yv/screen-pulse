@@ -11,7 +11,7 @@ your phone.
 
 <p align="center">
   <b>On your phone? Tap the green button, open the downloaded file, and install.</b><br />
-  <sub>Android 8.0+ · 55 KB · free · no ads · <a href="#install-step-by-step">need help installing?</a> · <a href="https://github.com/anand-yv/screen-pulse/releases/latest">all releases</a></sub>
+  <sub>Android 8.0+ · 66 KB · free · no ads · <a href="#install-step-by-step">need help installing?</a> · <a href="https://github.com/anand-yv/screen-pulse/releases/latest">all releases</a></sub>
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@ Android only remembers about the last 9 days of app usage, and most screen-time 
 cluttered, or full of ads. Screen Pulse copies Android's numbers into its own small database, so weeks,
 months and years build up, and shows them in a calm, readable way.
 
-- **~55 KB** APK, **no libraries**, no network access.
+- **~66 KB** APK, **no libraries**, no network access.
 - History grows by about **1 MB per year**.
 - Light, Dark and System themes, six accent colours.
 
