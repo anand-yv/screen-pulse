@@ -5,6 +5,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -127,50 +128,96 @@ final class Sheet {
     }
 
     /**
-     * Reorder and show/hide a list of sections. `order` holds section ids in display order; `shown` is indexed by id.
-     * `defOrder` is what "Reset" restores.
+     * Reorder and show/hide a list of sections. Hold the ≡ handle and drag a row to move it; the switch shows or
+     * hides it. `order` holds section ids in display order; `shown` is indexed by id. "Reset" restores `defOrder`.
      */
-    static void arrange(Ui ui, String title, String note, String[] names, int[] order, boolean[] shown,
-                        int[] defOrder, Arranged onDone) {
+    static void arrange(Ui ui, String title, String note, String[] names, String[] subs, int[] order,
+                        boolean[] shown, int[] defOrder, Arranged onDone) {
         final int[] ord = order.clone();
         final boolean[] on = shown.clone();
         LinearLayout c = ui.vbox();
         c.addView(ui.text(title, 20, ui.text, true));
         TextView m = ui.text(note, 13, ui.text2, false);
-        m.setPadding(0, ui.dp(6), 0, ui.dp(8));
+        m.setPadding(0, ui.dp(6), 0, ui.dp(10));
         c.addView(m);
         final LinearLayout list = ui.vbox();
         c.addView(list);
         final Dialog d = frame(ui, c);
+        final int rowH = ui.dp(64), gap = ui.dp(8), pitch = rowH + gap;
         final Runnable[] rebuild = new Runnable[1];
         rebuild[0] = () -> {
             list.removeAllViews();
             for (int p = 0; p < ord.length; p++) {
-                final int pos = p, id = ord[p];
-                LinearLayout row = ui.hbox();
+                final int id = ord[p];
+                final LinearLayout row = ui.hbox();
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(ui.dp(14), 0, ui.dp(6), 0);
-                row.setBackground(ui.rect(ui.bg, 16));
-                TextView name = ui.text(names[id], 15, on[id] ? ui.text : Ui.alpha(ui.text2, 170), true);
+                row.setTag(id);
+                row.setBackground(ui.rect(ui.bg, 18));
+
+                TextView handle = ui.text("≡", 24, ui.text2, true);
+                handle.setGravity(Gravity.CENTER);
+                row.addView(handle, new LinearLayout.LayoutParams(ui.dp(48), -1));
+                handle.setOnTouchListener(new View.OnTouchListener() {
+                    float startY;
+                    int cur;
+
+                    @Override
+                    public boolean onTouch(View v, MotionEvent e) {
+                        switch (e.getActionMasked()) {
+                            case MotionEvent.ACTION_DOWN:
+                                cur = list.indexOfChild(row);
+                                startY = e.getRawY();
+                                row.setElevation(ui.dp(8));
+                                row.setBackground(ui.rect(ui.chip, 18));
+                                list.getParent().requestDisallowInterceptTouchEvent(true);
+                                return true;
+                            case MotionEvent.ACTION_MOVE: {
+                                float dy = e.getRawY() - startY;
+                                int target = Math.max(0, Math.min(ord.length - 1, cur + Math.round(dy / pitch)));
+                                if (target != cur) {
+                                    int moved = ord[cur];
+                                    if (target > cur) System.arraycopy(ord, cur + 1, ord, cur, target - cur);
+                                    else System.arraycopy(ord, target, ord, target + 1, cur - target);
+                                    ord[target] = moved;
+                                    list.removeView(row);
+                                    list.addView(row, target);
+                                    startY += (target - cur) * pitch;
+                                    cur = target;
+                                    dy = e.getRawY() - startY;
+                                }
+                                row.setTranslationY(dy);
+                                return true;
+                            }
+                            case MotionEvent.ACTION_UP:
+                            case MotionEvent.ACTION_CANCEL:
+                                row.animate().translationY(0).setDuration(120).withEndAction(rebuild[0]).start();
+                                return true;
+                            default:
+                                return true;
+                        }
+                    }
+                });
+
+                LinearLayout txt = ui.vbox();
+                TextView name = ui.text(names[id], 15, on[id] ? ui.text : ui.text2, true);
                 name.setSingleLine(true);
-                row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
-                row.addView(arrow(ui, "▲", pos > 0, () -> {
-                    int t = ord[pos]; ord[pos] = ord[pos - 1]; ord[pos - 1] = t;
-                    rebuild[0].run();
-                }));
-                row.addView(arrow(ui, "▼", pos < ord.length - 1, () -> {
-                    int t = ord[pos]; ord[pos] = ord[pos + 1]; ord[pos + 1] = t;
-                    rebuild[0].run();
-                }));
-                TextView vis = ui.text(on[id] ? "Shown" : "Hidden", 13, on[id] ? ui.onPrimary : ui.text2, true);
-                vis.setGravity(Gravity.CENTER);
-                vis.setBackground(ui.rect(on[id] ? ui.primary : ui.chip, 16));
-                vis.setOnClickListener(v -> {
-                    on[id] = !on[id];
+                txt.addView(name);
+                TextView sub = ui.text(subs[id], 12, ui.text2, false);
+                sub.setSingleLine(true);
+                sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                txt.addView(sub);
+                row.addView(txt, new LinearLayout.LayoutParams(0, -2, 1f));
+
+                android.widget.Switch sw = new android.widget.Switch(ui.act);
+                sw.setChecked(on[id]);
+                sw.setThumbTintList(android.content.res.ColorStateList.valueOf(on[id] ? ui.primary : ui.text2));
+                sw.setTrackTintList(android.content.res.ColorStateList.valueOf(Ui.alpha(on[id] ? ui.primary : ui.text2, 90)));
+                sw.setOnCheckedChangeListener((b, checked) -> {
+                    on[id] = checked;
                     rebuild[0].run();
                 });
-                row.addView(vis, ui.lp(ui.dp(68), ui.dp(32), 0, 6, 0, 4, 0));
-                list.addView(row, ui.lp(-1, ui.dp(52), 0, 0, 6, 0, 0));
+                row.addView(sw, ui.lp(-2, -2, 0, 0, 0, 14, 0));
+                list.addView(row, ui.lp(-1, rowH, 0, 0, 0, 0, 8));
             }
         };
         rebuild[0].run();
@@ -185,15 +232,6 @@ final class Sheet {
                     onDone.done(ord, on);
                 })));
         d.show();
-    }
-
-    private static TextView arrow(Ui ui, String glyph, boolean enabled, Runnable r) {
-        TextView t = ui.text(glyph, 15, enabled ? ui.text : Ui.alpha(ui.text2, 70), false);
-        t.setGravity(Gravity.CENTER);
-        t.setMinWidth(ui.dp(40));
-        t.setMinHeight(ui.dp(44));
-        if (enabled) t.setOnClickListener(v -> r.run());
-        return t;
     }
 
     // ------------------------------------------------------------ input

@@ -34,7 +34,7 @@ months and years build up, and shows them in a calm, readable way.
 
 | | |
 |---|---|
-| **Home** | Today's total, change vs. yesterday, a 7-day chart you can **tap or slide across**, week/month totals, most-used apps, and the year activity calendar. **Press and hold the top card** to show this week / month / quarter / year or your own dates instead, and use **Customize Home** to reorder or hide the cards |
+| **Home** | Today's total, change vs. yesterday, a 7-day chart you can **tap or slide across**, week/month totals, most-used apps (switch between Today / Week / Month / Year), and the year activity calendar. **Press and hold the top card** to show this week / month / quarter / year or your own dates instead, and use **Customize Home** to reorder or hide the cards |
 | **Insights** | Day · Week · Month · Quarter · Year · **Custom date range**; a chart you **swipe through** (one bar per day / week / month / quarter / year) with a goal line; busiest / calmest day and days over goal; **Top apps** as a share bar or a pie chart; a ranked list of every app |
 | **App detail** | Tap any app for its own charts, totals, share of your screen time and busiest day |
 | **Activity calendar** | A GitHub-style grid for the whole year, one box per day with the day number; the busiest day is ringed |
@@ -119,7 +119,7 @@ app/src/main/java/app/pulse/screentime/
 ├── AppCache       remembers names + icons of uninstalled apps
 ├── Ui             colours, preferences, view helpers
 ├── Sheet          the app's own pop-ups (confirm, input, choose, arrange, date range)
-├── TimelineChart  swipeable per-day / week / month chart (Insights)
+├── TimelineChart  per-day / week / month bar chart you slide across (Insights)
 └── ChartView · PieView · HeatView · WaveBar   custom views
 ```
 

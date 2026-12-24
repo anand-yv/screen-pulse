@@ -233,7 +233,9 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- HOME
 
-    private static final String[] HOME_NAMES = {"Screen time card", "This week & month", "Most used today", "Activity calendar"};
+    private static final String[] HOME_NAMES = {"Screen time card", "This week & month", "Most used apps", "Activity calendar"};
+    private static final String[] HOME_SUBS = {"Today's total, change and 7-day chart", "Week and month totals",
+            "Top apps for today, week, month or year", "Year calendar of your busiest days"};
     private static final int[] HOME_DEFAULT = {0, 1, 2, 3};
     private static final String[] HERO_CHIP = {"Today", "Week", "Month", "Quarter", "Year", "Custom"};
     private static final String[] HERO_WORD = {"today", "this week", "this month", "this quarter", "this year"};
@@ -273,8 +275,8 @@ public class MainActivity extends Activity {
 
     private void customizeHome() {
         Sheet.arrange(ui, "Customize Home",
-                "Use the arrows to move a card and tap Shown / Hidden to show or hide it.",
-                HOME_NAMES, homeOrder(), homeShown(), HOME_DEFAULT, (order, shown) -> {
+                "Hold ≡ and drag a card to move it. Use the switch to show or hide it.",
+                HOME_NAMES, HOME_SUBS, homeOrder(), homeShown(), HOME_DEFAULT, (order, shown) -> {
                     StringBuilder o = new StringBuilder(), off = new StringBuilder();
                     for (int id : order) o.append(o.length() == 0 ? "" : ",").append(id);
                     for (int id = 0; id < shown.length; id++) if (!shown[id]) off.append(off.length() == 0 ? "" : ",").append(id);
@@ -462,18 +464,24 @@ public class MainActivity extends Activity {
         return tiles;
     }
 
-    /** The most-used apps today, with a link to Insights. */
+    private static final String[] TOP_CHIPS = {"Today", "Week", "Month", "Year"};
+    private static final int[] TOP_RANGE = {Periods.DAY, Periods.WEEK, Periods.MONTH, Periods.YEAR};
+
+    /** The most-used apps for today / this week / this month / this year, with a link to Insights. */
     private View topTodaySection() {
+        final int pick = Math.max(0, Math.min(TOP_RANGE.length - 1, ui.sp.getInt(Ui.K_TOP, 0)));
+        Period tp = Periods.build(TOP_RANGE[pick], 0, sunday());
         int tk = Periods.keyDaysAgo(0);
+        int ta = pick == 0 ? tk : tp.startKey, tb = pick == 0 ? tk : Math.min(tp.endKey, tk);
         LinearLayout box = ui.vbox();
         LinearLayout head = ui.hbox();
-        head.setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(8));
-        head.addView(ui.text("Most used today", 18, ui.text, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        head.setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(4));
+        head.addView(ui.text("Most used", 18, ui.text, true), new LinearLayout.LayoutParams(0, -2, 1f));
         TextView all = ui.text("See all", 14, ui.primary, true);
         all.setPadding(ui.dp(8), ui.dp(4), ui.dp(4), ui.dp(4));
         all.setOnClickListener(v -> {
             tab = DASH;
-            dash.range = Periods.DAY;
+            dash.range = TOP_RANGE[pick];
             dash.offset = 0;
             dash.sel = UNSET;
             dash.slot = UNSET;
@@ -481,12 +489,16 @@ public class MainActivity extends Activity {
         });
         head.addView(all);
         box.addView(head);
+        box.addView(ui.chips(TOP_CHIPS, pick, i -> {
+            ui.sp.edit().putInt(Ui.K_TOP, i).apply();
+            render(false);
+        }), ui.lp(-1, -2, 0, 0, 0, 0, 8));
 
-        List<Object[]> apps = store.apps(tk, tk, 4);
+        List<Object[]> apps = store.apps(ta, tb, 4);
         LinearLayout card = ui.card();
         card.setPadding(ui.dp(16), ui.dp(4), ui.dp(16), ui.dp(4));
         if (apps.isEmpty()) {
-            TextView t = ui.text("Nothing recorded yet today.", 14, ui.text2, false);
+            TextView t = ui.text(pick == 0 ? "Nothing recorded yet today." : "Nothing recorded yet.", 14, ui.text2, false);
             t.setPadding(0, ui.dp(14), 0, ui.dp(14));
             card.addView(t);
         } else {
@@ -1441,11 +1453,11 @@ public class MainActivity extends Activity {
 
         card.addView(comparePills(st, pkg, a, b, total));
 
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, ui.dp(timeline ? 232 : 210));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, ui.dp(timeline ? 206 : 210));
         clp.topMargin = ui.dp(10);
         if (timeline) {
             TimelineChart tc = new TimelineChart(this);
-            tc.setColors(barColor, ui.track, ui.track, ui.text2, Ui.alpha(ui.text2, 28));
+            tc.setColors(barColor, ui.track, ui.track, ui.text2);
             if (pkg == null && st.range == Periods.DAY) tc.setGoal(ui.goalMs() / 60000f, ui.warn);
             tc.setLayoutParams(clp);
             int slot = st.slot == UNSET ? tl.visible - 1 : Math.min(st.slot, tl.visible - 1);
@@ -1489,7 +1501,7 @@ public class MainActivity extends Activity {
             });
             card.addView(cv);
         }
-        TextView hint = ui.text(timeline ? "Swipe to scroll · tap a bar to select" : "Tap or slide across the bars",
+        TextView hint = ui.text(timeline ? "Slide across the bars · hold at an edge to go further" : "Tap or slide across the bars",
                 11.5f, ui.text2, false);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(0, ui.dp(4), 0, 0);

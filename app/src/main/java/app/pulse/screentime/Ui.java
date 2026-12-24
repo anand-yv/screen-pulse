@@ -39,6 +39,7 @@ final class Ui {
     static final String K_PIE = "piestyle";     // 0 classic, 1 material (rounded)
     static final String K_BAR = "barstyle";     // 0 line, 1 wavy
     static final String K_HERO = "herorange";   // period on the Home card: 0 today, 1 week, 2 month, 3 quarter, 4 year, 5 custom
+    static final String K_TOP = "toprange";     // Home "Most used" period: 0 today, 1 week, 2 month, 3 year
     static final String K_HEROA = "heroa";      // custom period start (yyyymmdd)
     static final String K_HEROB = "herob";      // custom period end
     static final String K_HOME = "homeorder";   // Home sections, comma-separated ids in display order
