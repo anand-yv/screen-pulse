@@ -248,3 +248,10 @@ Run the relevant lines after any change to data, sync or navigation.
   year activity calendar; top apps as share bar or pie; goal-based green/orange/red colours;
   Light/Dark/System themes; own pop-ups and date picker; history kept for uninstalled apps;
   leaner history table, bounded icon cache, backup rules.
+
+- **1.1** — Insights bars are one per unit (day, week, month, quarter, year) and you slide a finger
+  across them to select, with arrows that move a whole page; thinner bars with tighter gaps and a
+  shared 12 px corner radius; the Home chart is drawn exactly like the Insights chart, with a date
+  range caption; hold the Home card to change its period (Today, Week, Month, Quarter, Year,
+  Custom); Most used can show Today, This week, This month or This year; Customize Home to reorder
+  or hide the cards; custom goal shown in Settings; steady pill row on Insights; apps open on Day.

@@ -6,7 +6,7 @@ friendly Material-style interface. No account, no ads, no internet permission. Y
 your phone.
 
 <p align="center">
-  <a href="https://github.com/anand-yv/screen-pulse/releases/download/v1.0.0/screen-pulse-v1.0.apk"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20APK-Screen%20Pulse%201.0-2E7D32?style=for-the-badge&logo=android&logoColor=white" alt="Download Screen Pulse APK" /></a>
+  <a href="https://github.com/anand-yv/screen-pulse/releases/download/v1.1.0/screen-pulse-v1.1.apk"><img src="https://img.shields.io/badge/%E2%AC%87%20Download%20APK-Screen%20Pulse%201.1-2E7D32?style=for-the-badge&logo=android&logoColor=white" alt="Download Screen Pulse APK" /></a>
 </p>
 
 <p align="center">
@@ -56,8 +56,8 @@ months and years build up, and shows them in a calm, readable way.
 
 Requires **Android 8.0 (API 26)** or newer. You don't need a Google account, and nothing is uploaded.
 
-1. **Download.** On your phone, open this link: **[screen-pulse-v1.0.apk](https://github.com/anand-yv/screen-pulse/releases/download/v1.0.0/screen-pulse-v1.0.apk)**
-   (or go to the [Releases page](https://github.com/anand-yv/screen-pulse/releases/latest) and tap `screen-pulse-v1.0.apk` under *Assets*).
+1. **Download.** On your phone, open this link: **[screen-pulse-v1.1.apk](https://github.com/anand-yv/screen-pulse/releases/download/v1.1.0/screen-pulse-v1.1.apk)**
+   (or go to the [Releases page](https://github.com/anand-yv/screen-pulse/releases/latest) and tap `screen-pulse-v1.1.apk` under *Assets*).
 2. **Open the file.** Tap the download notification, or find it in your *Downloads* folder.
 3. **Allow the install.** If Android says *"For your security, your phone isn't allowed to install
    unknown apps from this source"*, tap **Settings**, switch on **Allow from this source**, press back,
