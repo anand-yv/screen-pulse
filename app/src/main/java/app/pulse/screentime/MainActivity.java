@@ -400,9 +400,14 @@ public class MainActivity extends Activity {
         hero.addView(cap);
 
         final ChartView cv = new ChartView(this);
-        cv.setCompact(true);
         cv.setColors(ui.onPrimary, Ui.alpha(ui.onPrimary, 90), 0, Ui.alpha(ui.onPrimary, 200));
-        cv.setLayoutParams(ui.lp(-1, ui.dp(130), 0, 0, 12, 0, 0));
+        cv.setLayoutParams(ui.lp(-1, ui.dp(150), 0, 0, 12, 0, 0));
+        cv.setGoal(ui.goalMs() / 60000f, Ui.alpha(ui.onPrimary, 235));
+        if (m == 0) {
+            String[] nums = new String[hp.n];
+            for (int i = 0; i < hp.n; i++) nums[i] = String.valueOf(Periods.fromKey(hp.bs[i]).get(Calendar.DAY_OF_MONTH));
+            cv.setLabels2(nums);
+        }
         String key = "home" + m;
         if (!key.equals(lastAnimKey)) cv.animateIn();
         lastAnimKey = key;

@@ -46,7 +46,7 @@ final class ChartView extends View {
     private int sel = -1, skip = 1;
     private int cOn, cOff, cGrid, cText;
     private OnBar listener;
-    private boolean compact;
+    private String[] labels2;
     private int[] barColors;
     private float goalMin;
     private int goalColor;
@@ -88,9 +88,9 @@ final class ChartView extends View {
         cText = text;
     }
 
-    /** Compact: no axis, grid or bubble (used on the Home hero card). */
-    void setCompact(boolean c) {
-        compact = c;
+    /** Optional second label line under each bar (for example the day number). */
+    void setLabels2(String[] l) {
+        labels2 = l;
     }
 
     /** Optional colour per bar. */
@@ -135,7 +135,7 @@ final class ChartView extends View {
     }
 
     private float gutter() {
-        return compact ? 0 : 35 * dp;
+        return 35 * dp;
     }
 
     @Override
@@ -143,12 +143,12 @@ final class ChartView extends View {
         int n = vals.length;
         if (n == 0) return;
         float w = getWidth(), h = getHeight();
-        float left = gutter(), padB = 24 * dp, padT = compact ? 22 * dp : 30 * dp;
+        float left = gutter(), padB = (labels2 != null ? 38 : 24) * dp, padT = 30 * dp;
         float top = padT, bottom = h - padB, plotW = w - left;
 
         float maxMin = 0;
         for (float v : vals) maxMin = Math.max(maxMin, v / 60000f);
-        if (goalMin > 0 && !compact) maxMin = Math.max(maxMin, goalMin * 1.05f);
+        if (goalMin > 0) maxMin = Math.max(maxMin, goalMin * 1.05f);
         int step = STEPS_MIN[STEPS_MIN.length - 1];
         for (int s : STEPS_MIN) {
             if (maxMin <= s) {
@@ -158,7 +158,7 @@ final class ChartView extends View {
         }
 
         txt.setColor(cText);
-        if (!compact) {
+        {
             grid.setColor(Ui.alpha(cText, 45));
             txt.setTextAlign(Paint.Align.RIGHT);
             float goalY0 = goalMin > 0 && goalMin < step ? bottom - (bottom - top) * goalMin / step : -1;
@@ -169,20 +169,11 @@ final class ChartView extends View {
             }
             base.setColor(Ui.alpha(cText, 45));
             cv.drawLine(left, bottom, w, bottom, base);
-        } else {
-            // Home card: the same faint solid lines as the Insights charts, without labels.
-            grid.setColor(Ui.alpha(cText, 40));
-            for (int g = 1; g <= 2; g++) {
-                float y = bottom - (bottom - top) * g / 2f;
-                cv.drawLine(0, y, w, y, grid);
-            }
-            base.setColor(Ui.alpha(cText, 40));
-            cv.drawLine(0, bottom, w, bottom, base);
         }
 
         float slot = plotW / n;
         float x0 = left;
-        float bw = Math.min(slot * 0.5f, (compact ? 22 : 13) * dp);
+        float bw = Math.min(slot * 0.5f, 13 * dp);
         float rad = Math.min(bw / 2f, Ui.BAR_CORNER_PX);
         txt.setTextAlign(Paint.Align.CENTER);
         for (int i = 0; i < n; i++) {
@@ -204,10 +195,13 @@ final class ChartView extends View {
             }
             if (i % skip == 0 && i < labels.length) {
                 txt.setColor(i == sel ? cOn : cText);
-                cv.drawText(labels[i], cx, h - 6 * dp, txt);
+                if (labels2 != null && i < labels2.length) {
+                    cv.drawText(labels[i], cx, h - 21 * dp, txt);
+                    cv.drawText(labels2[i], cx, h - 7 * dp, txt);
+                } else cv.drawText(labels[i], cx, h - 6 * dp, txt);
             }
         }
-        if (goalMin > 0 && !compact && goalMin < step) {
+        if (goalMin > 0 && goalMin < step) {
             float gy = bottom - (bottom - top) * goalMin / step;
             goalP.setColor(goalColor);
             cv.drawLine(left, gy, w, gy, goalP);
