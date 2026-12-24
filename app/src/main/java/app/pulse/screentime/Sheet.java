@@ -121,6 +121,37 @@ final class Sheet {
         d.show();
     }
 
+    // ------------------------------------------------------------ dropdown
+
+    /** A small menu that opens right under `anchor`, lined up with its nearer screen edge and closes after one pick. */
+    static void dropdown(Ui ui, View anchor, String[] options, int selected, IntConsumer onPick) {
+        LinearLayout list = ui.vbox();
+        list.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
+        list.setBackground(ui.rect(ui.card, 16));
+        final int w = ui.dp(190);
+        final android.widget.PopupWindow pw = new android.widget.PopupWindow(list, w, -2, true);
+        pw.setBackgroundDrawable(new ColorDrawable(0));
+        pw.setElevation(ui.dp(10));
+        for (int i = 0; i < options.length; i++) {
+            final int k = i;
+            boolean on = i == selected;
+            TextView t = ui.text(options[i] + (on ? "   ✓" : ""), 15, on ? ui.primary : ui.text, on);
+            t.setGravity(Gravity.CENTER_VERTICAL);
+            t.setMinHeight(ui.dp(44));
+            t.setPadding(ui.dp(14), 0, ui.dp(14), 0);
+            t.setBackground(ui.rect(on ? ui.chip : 0, 12));
+            t.setOnClickListener(v -> {
+                pw.dismiss();
+                onPick.accept(k);
+            });
+            list.addView(t);
+        }
+        int[] at = new int[2];
+        anchor.getLocationOnScreen(at);
+        boolean leftHalf = at[0] + anchor.getWidth() / 2 < anchor.getResources().getDisplayMetrics().widthPixels / 2;
+        pw.showAsDropDown(anchor, leftHalf ? 0 : anchor.getWidth() - w, ui.dp(4));
+    }
+
     // ------------------------------------------------------------ arrange
 
     interface Arranged {

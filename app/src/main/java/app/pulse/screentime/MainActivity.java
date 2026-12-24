@@ -317,22 +317,21 @@ public class MainActivity extends Activity {
     }
 
     /** Period the Home card shows, picked from a list; "Custom range" opens the date picker. */
-    private void chooseHeroPeriod() {
+    private void chooseHeroPeriod(View anchor) {
         String[] names = {"Today", "This week", "This month", "This quarter", "This year", "Custom range…"};
-        Sheet.choose(ui, "Home card shows", "Hold the card any time to change this.", names,
-                ui.sp.getInt(Ui.K_HERO, 0), i -> {
-                    if (i == Periods.CUSTOM) {
-                        Sheet.range(ui, sunday(), ui.sp.getInt(Ui.K_HEROA, Periods.keyDaysAgo(29)),
-                                ui.sp.getInt(Ui.K_HEROB, Periods.keyDaysAgo(0)), Periods.keyDaysAgo(0), (a, b) -> {
-                                    ui.sp.edit().putInt(Ui.K_HERO, Periods.CUSTOM).putInt(Ui.K_HEROA, a)
-                                            .putInt(Ui.K_HEROB, b).apply();
-                                    render(false);
-                                });
-                    } else {
-                        ui.sp.edit().putInt(Ui.K_HERO, i).apply();
-                        render(false);
-                    }
-                });
+        Sheet.dropdown(ui, anchor, names, ui.sp.getInt(Ui.K_HERO, 0), i -> {
+            if (i == Periods.CUSTOM) {
+                Sheet.range(ui, sunday(), ui.sp.getInt(Ui.K_HEROA, Periods.keyDaysAgo(29)),
+                        ui.sp.getInt(Ui.K_HEROB, Periods.keyDaysAgo(0)), Periods.keyDaysAgo(0), (a, b) -> {
+                            ui.sp.edit().putInt(Ui.K_HERO, Periods.CUSTOM).putInt(Ui.K_HEROA, a)
+                                    .putInt(Ui.K_HEROB, b).apply();
+                            render(false);
+                        });
+            } else {
+                ui.sp.edit().putInt(Ui.K_HERO, i).apply();
+                render(false);
+            }
+        });
     }
 
     /**
@@ -352,9 +351,10 @@ public class MainActivity extends Activity {
         LinearLayout hero = ui.vbox();
         hero.setBackground(ui.rect(ui.primary, 32));
         hero.setPadding(ui.dp(22), ui.dp(16), ui.dp(22), ui.dp(14));
+        final View[] chipRef = new View[1];
         hero.setOnLongClickListener(v -> {
             hero.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-            chooseHeroPeriod();
+            chooseHeroPeriod(chipRef[0]);
             return true;
         });
 
@@ -366,7 +366,8 @@ public class MainActivity extends Activity {
         chip.setGravity(Gravity.CENTER);
         chip.setPadding(ui.dp(12), 0, ui.dp(12), 0);
         chip.setBackground(ui.rect(Ui.alpha(ui.onPrimary, 46), 15));
-        chip.setOnClickListener(v -> chooseHeroPeriod());
+        chipRef[0] = chip;
+        chip.setOnClickListener(v -> chooseHeroPeriod(chip));
         top.addView(chip, new LinearLayout.LayoutParams(-2, ui.dp(30)));
         hero.addView(top);
 
@@ -382,11 +383,11 @@ public class MainActivity extends Activity {
         final ChartView cv = new ChartView(this);
         cv.setCompact(true);
         cv.setColors(ui.onPrimary, Ui.alpha(ui.onPrimary, 90), 0, Ui.alpha(ui.onPrimary, 200));
-        cv.setLayoutParams(ui.lp(-1, ui.dp(130), 0, 0, 12, 0, 0));
+        cv.setLayoutParams(ui.lp(-1, ui.dp(104), 0, 0, 8, 0, 0));
         String key = "home" + m;
         if (!key.equals(lastAnimKey)) cv.animateIn();
         lastAnimKey = key;
-        cv.setOnLongPress(this::chooseHeroPeriod);
+        cv.setOnLongPress(() -> chooseHeroPeriod(chipRef[0]));
 
         final int[] selected = {m == 0 ? hp.defSel : -1};
         final Runnable show = () -> {
@@ -465,6 +466,7 @@ public class MainActivity extends Activity {
     }
 
     private static final String[] TOP_CHIPS = {"Today", "Week", "Month", "Year"};
+    private static final String[] TOP_NAMES = {"Today", "This week", "This month", "This year"};
     private static final int[] TOP_RANGE = {Periods.DAY, Periods.WEEK, Periods.MONTH, Periods.YEAR};
 
     /** The most-used apps for today / this week / this month / this year, with a link to Insights. */
@@ -475,8 +477,19 @@ public class MainActivity extends Activity {
         int ta = pick == 0 ? tk : tp.startKey, tb = pick == 0 ? tk : Math.min(tp.endKey, tk);
         LinearLayout box = ui.vbox();
         LinearLayout head = ui.hbox();
-        head.setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(4));
-        head.addView(ui.text("Most used", 18, ui.text, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        head.setPadding(ui.dp(4), ui.dp(10), ui.dp(4), ui.dp(8));
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(ui.text("Most used", 18, ui.text, true));
+        TextView sel = ui.text(TOP_CHIPS[pick] + "  ▾", 13, ui.text, true);
+        sel.setGravity(Gravity.CENTER);
+        sel.setPadding(ui.dp(12), 0, ui.dp(12), 0);
+        sel.setBackground(ui.rect(ui.chip, 15));
+        sel.setOnClickListener(v -> Sheet.dropdown(ui, sel, TOP_NAMES, pick, i -> {
+            ui.sp.edit().putInt(Ui.K_TOP, i).apply();
+            render(false);
+        }));
+        head.addView(sel, ui.lp(-2, ui.dp(30), 0, 10, 0, 0, 0));
+        head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         TextView all = ui.text("See all", 14, ui.primary, true);
         all.setPadding(ui.dp(8), ui.dp(4), ui.dp(4), ui.dp(4));
         all.setOnClickListener(v -> {
@@ -489,10 +502,6 @@ public class MainActivity extends Activity {
         });
         head.addView(all);
         box.addView(head);
-        box.addView(ui.chips(TOP_CHIPS, pick, i -> {
-            ui.sp.edit().putInt(Ui.K_TOP, i).apply();
-            render(false);
-        }), ui.lp(-1, -2, 0, 0, 0, 0, 8));
 
         List<Object[]> apps = store.apps(ta, tb, 4);
         LinearLayout card = ui.card();
@@ -830,6 +839,7 @@ public class MainActivity extends Activity {
     /** GitHub-style calendar of boxes for gStart..gEnd, coloured green → orange → red. */
     private View heatSection(String pkg, int gStart, int gEnd, boolean relative) {
         Locale loc = Locale.getDefault();
+        gEnd = Math.min(gEnd, Periods.keyDaysAgo(0)); // nothing to show for days that have not happened yet
         Calendar s = Periods.fromKey(gStart), e = Periods.fromKey(gEnd);
         int rowOfStart = sunday() ? s.get(Calendar.DAY_OF_WEEK) - 1 : (s.get(Calendar.DAY_OF_WEEK) + 5) % 7;
         Calendar c0 = (Calendar) s.clone();
@@ -1417,7 +1427,7 @@ public class MainActivity extends Activity {
         lastAnimKey = key;
 
         LinearLayout card = ui.card();
-        card.setPadding(ui.dp(18), ui.dp(14), ui.dp(16), ui.dp(16));
+        card.setPadding(ui.dp(18), ui.dp(12), ui.dp(16), ui.dp(10));
 
         LinearLayout row = ui.hbox();
         final TextView mid = ui.text(timeline ? tl.full[st.offset] : st.sel >= 0 ? p.bf[st.sel] : p.label,
@@ -1440,9 +1450,9 @@ public class MainActivity extends Activity {
         }
         card.addView(row);
 
-        final TextView big = ui.text(Ui.fmt(total), 50, ui.text, false);
+        final TextView big = ui.text(Ui.fmt(total), 44, ui.text, false);
         big.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-        big.setPadding(0, ui.dp(8), 0, ui.dp(2));
+        big.setPadding(0, ui.dp(4), 0, ui.dp(0));
         card.addView(big);
         if (animate && total > 0) {
             ValueAnimator va = ValueAnimator.ofFloat(0f, total);
@@ -1453,7 +1463,7 @@ public class MainActivity extends Activity {
 
         card.addView(comparePills(st, pkg, a, b, total));
 
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, ui.dp(timeline ? 206 : 210));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, ui.dp(timeline ? 150 : 170));
         clp.topMargin = ui.dp(10);
         if (timeline) {
             TimelineChart tc = new TimelineChart(this);
