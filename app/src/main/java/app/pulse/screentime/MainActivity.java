@@ -1360,7 +1360,7 @@ public class MainActivity extends Activity {
         int visible;
     }
 
-    private static final int[] VISIBLE = {7, 6, 6, 4, 3};
+    private static final int[] VISIBLE = {10, 7, 8, 6, 4};
 
     private TL timeline(int range, String pkg, int barColor) {
         boolean sf = sunday();
