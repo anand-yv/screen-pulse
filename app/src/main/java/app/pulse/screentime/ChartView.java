@@ -179,7 +179,7 @@ final class ChartView extends View {
 
         float slot = plotW / n;
         float bw = Math.min(slot * 0.58f, 22 * dp);
-        float rad = Math.min(bw / 2f, 8 * dp);
+        float rad = Math.min(bw / 2f, Ui.BAR_CORNER_PX);
         txt.setTextAlign(Paint.Align.CENTER);
         for (int i = 0; i < n; i++) {
             float cx = left + slot * (i + 0.5f);

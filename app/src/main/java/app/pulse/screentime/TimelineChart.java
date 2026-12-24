@@ -200,7 +200,7 @@ final class TimelineChart extends View {
         }
 
         float bw = Math.min(slot * 0.58f, 22 * dp);
-        float rad = Math.min(bw / 2f, 8 * dp);
+        float rad = Math.min(bw / 2f, Ui.BAR_CORNER_PX);
         txt.setTextAlign(Paint.Align.CENTER);
         for (int j = 0; j < visible; j++) {
             int b = wb + visible - 1 - j;

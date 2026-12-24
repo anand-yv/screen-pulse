@@ -1362,6 +1362,14 @@ public class MainActivity extends Activity {
 
     private static final int[] VISIBLE = {10, 7, 8, 6, 4};
 
+    /** Move a whole screenful of bars: dir +1 = older, -1 = newer. The selected slot stays where it is. */
+    private void pageTimeline(St st, TL tl, int dir) {
+        int target = Math.max(0, Math.min(tl.v.length - 1, st.offset + dir * tl.visible));
+        if (target == st.offset) return;
+        st.offset = target;
+        render(false);
+    }
+
     private TL timeline(int range, String pkg, int barColor) {
         boolean sf = sunday();
         int maxBack = Periods.maxBack(range, store.firstDay(), sf);
@@ -1439,14 +1447,8 @@ public class MainActivity extends Activity {
             row.addView(ch);
         } else {
             final int oldest = tl.v.length - 1;
-            row.addView(navButton(false, st.offset < oldest, () -> {
-                st.offset++;
-                render(false);
-            }));
-            row.addView(navButton(true, st.offset > 0, () -> {
-                st.offset--;
-                render(false);
-            }));
+            row.addView(navButton(false, st.offset < oldest, () -> pageTimeline(st, tl, 1)));
+            row.addView(navButton(true, st.offset > 0, () -> pageTimeline(st, tl, -1)));
         }
         card.addView(row);
 
@@ -1511,7 +1513,7 @@ public class MainActivity extends Activity {
             });
             card.addView(cv);
         }
-        TextView hint = ui.text(timeline ? "Slide across the bars · hold at an edge to go further" : "Tap or slide across the bars",
+        TextView hint = ui.text(timeline ? "Slide across the bars · arrows change the page" : "Tap or slide across the bars",
                 11.5f, ui.text2, false);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(0, ui.dp(4), 0, 0);

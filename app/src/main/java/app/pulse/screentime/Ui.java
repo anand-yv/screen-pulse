@@ -38,6 +38,9 @@ final class Ui {
     static final String K_DASH = "insightsrange"; // range Insights opens on (0 Day, 1 Week, 2 Month); default Day
     static final String K_PIE = "piestyle";     // 0 classic, 1 material (rounded)
     static final String K_BAR = "barstyle";     // 0 line, 1 wavy
+    /** Corner radius of chart bars, in pixels. Every chart reads this one value. */
+    static final float BAR_CORNER_PX = 12f;
+
     static final String K_HERO = "herorange";   // period on the Home card: 0 today, 1 week, 2 month, 3 quarter, 4 year, 5 custom
     static final String K_TOP = "toprange";     // Home "Most used" period: 0 today, 1 week, 2 month, 3 year
     static final String K_HEROA = "heroa";      // custom period start (yyyymmdd)
