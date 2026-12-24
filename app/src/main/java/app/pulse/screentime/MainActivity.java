@@ -385,7 +385,7 @@ public class MainActivity extends Activity {
         final ChartView cv = new ChartView(this);
         cv.setCompact(true);
         cv.setColors(ui.onPrimary, Ui.alpha(ui.onPrimary, 90), 0, Ui.alpha(ui.onPrimary, 200));
-        cv.setLayoutParams(ui.lp(-1, ui.dp(104), 0, 0, 8, 0, 0));
+        cv.setLayoutParams(ui.lp(-1, ui.dp(130), 0, 0, 12, 0, 0));
         String key = "home" + m;
         if (!key.equals(lastAnimKey)) cv.animateIn();
         lastAnimKey = key;

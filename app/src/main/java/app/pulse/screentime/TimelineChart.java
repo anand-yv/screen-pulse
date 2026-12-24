@@ -37,7 +37,7 @@ final class TimelineChart extends View {
     private final Paint grid = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint base = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint bubble = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint goalPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint bubbleTxt = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final RectF r = new RectF();
@@ -86,7 +86,9 @@ final class TimelineChart extends View {
         bubbleTxt.setFakeBoldText(true);
         grid.setStrokeWidth(dp);
         grid.setStyle(Paint.Style.STROKE);
-        grid.setPathEffect(new DashPathEffect(new float[]{4 * dp, 4 * dp}, 0));
+        goalPaint.setStrokeWidth(1.5f * dp);
+        goalPaint.setStyle(Paint.Style.STROKE);
+        goalPaint.setPathEffect(new DashPathEffect(new float[]{5 * dp, 4 * dp}, 0));
         base.setStrokeWidth(1.5f * dp);
     }
 
@@ -141,7 +143,7 @@ final class TimelineChart extends View {
     // ------------------------------------------------------------------ geometry
 
     private float gutter() {
-        return 44 * dp; // room for labels like "1200h" on the Year view
+        return 35 * dp; // margin for the axis labels, which sit just above their grid lines
     }
 
     private float slotW() {
@@ -180,17 +182,16 @@ final class TimelineChart extends View {
         int lines = Math.max(2, Math.min(4, (int) Math.ceil(maxMin / step - 0.0001)));
         float topMin = step * lines;
 
+        final float goalY = goalMin > 0 && goalMin < topMin ? bottom - (bottom - top) * goalMin / topMin : -1;
         txt.setColor(cText);
-        grid.setColor(cGrid);
+        grid.setColor(Ui.alpha(cText, 45));
         txt.setTextAlign(Paint.Align.RIGHT);
         for (int g = 1; g <= lines; g++) {
             float y = bottom - (bottom - top) * g / (float) lines;
             cv.drawLine(left, y, w, y, grid);
-            cv.drawText(shortFmt(step * g), left - 8 * dp, y + 4 * dp, txt);
+            if (goalY < 0 || Math.abs(y - goalY) > 14 * dp) cv.drawText(shortFmt(step * g), left - 5 * dp, y - 4 * dp, txt);
         }
-        base.setColor(cGrid);
-        cv.drawLine(left, bottom, w, bottom, base);
-        final float goalY = goalMin > 0 && goalMin < topMin ? bottom - (bottom - top) * goalMin / topMin : -1;
+        cv.drawLine(left, bottom, w, bottom, grid);
 
         float bw = Math.min(slot * 0.5f, 13 * dp);
         float rad = Math.min(bw / 2f, Ui.BAR_CORNER_PX);
@@ -219,29 +220,25 @@ final class TimelineChart extends View {
             if (l2[b] != null && !l2[b].isEmpty()) cv.drawText(l2[b], cx, h - 7 * dp, txt);
             txt.setFakeBoldText(false);
         }
-        // The goal line is drawn last so it stays in front of the bars; its label sits in the left margin.
+        // The goal line is drawn last so it stays in front of the bars; its label sits above it on the left.
         if (goalY >= 0) {
-            grid.setColor(goalColor);
-            cv.drawLine(left, goalY, w, goalY, grid);
+            goalPaint.setColor(goalColor);
+            cv.drawLine(left, goalY, w, goalY, goalPaint);
             txt.setColor(goalColor);
             txt.setTextAlign(Paint.Align.RIGHT);
-            cv.drawText("goal", left - 8 * dp, goalY + 4 * dp, txt);
+            cv.drawText("goal", left - 5 * dp, goalY - 4 * dp, txt);
             txt.setColor(cText);
         }
     }
 
+    /** The selected bar's value as plain text just above it (no pill), like a habit tracker's chart. */
     private void drawBubble(Canvas cv, float cx, float barTop, float w, float ms, int color) {
         String s = Ui.fmt((long) ms);
         float tw = bubbleTxt.measureText(s);
-        float bw = tw + 16 * dp, bh = 22 * dp;
-        float x = Math.max(gutter(), Math.min(w - bw, cx - bw / 2));
-        float y = Math.max(2 * dp, barTop - bh - 6 * dp);
-        bubble.setColor(color);
-        r.set(x, y, x + bw, y + bh);
-        cv.drawRoundRect(r, 8 * dp, 8 * dp, bubble);
-        float lum = (0.299f * Color.red(color) + 0.587f * Color.green(color) + 0.114f * Color.blue(color)) / 255f;
-        bubbleTxt.setColor(lum > 0.6f ? 0xFF1B1B1B : 0xFFFFFFFF);
-        cv.drawText(s, x + bw / 2, y + bh / 2 + 4 * dp, bubbleTxt);
+        float x = Math.max(tw / 2 + 2 * dp, Math.min(w - tw / 2 - 2 * dp, cx));
+        float y = Math.max(13 * dp, barTop - 6 * dp);
+        bubbleTxt.setColor(color);
+        cv.drawText(s, x, y, bubbleTxt);
     }
 
     private static String shortFmt(float minutes) {
