@@ -195,7 +195,8 @@ final class TimelineChart extends View {
             grid.setColor(goalColor);
             cv.drawLine(left, gy, w, gy, grid);
             txt.setColor(goalColor);
-            cv.drawText("goal", w - 2 * dp, gy - 5 * dp, txt);
+            txt.setTextAlign(Paint.Align.RIGHT);
+            cv.drawText("goal", left - 8 * dp, gy + 4 * dp, txt);
             txt.setColor(cText);
         }
 
@@ -212,7 +213,7 @@ final class TimelineChart extends View {
             if (v > 0) {
                 float hh = (bottom - top) * Math.min(1f, v / 60000f / topMin) * anim;
                 hh = Math.max(hh, rad * 1.2f * anim);
-                bar.setColor(on ? color : Ui.mix(color, cOff, 0.7f));
+                bar.setColor(on ? color : Ui.alpha(Ui.mix(color, cOn, 0.55f), 120));
                 r.set(cx - bw / 2, bottom - hh, cx + bw / 2, bottom);
                 path.reset();
                 radii[0] = radii[1] = radii[2] = radii[3] = rad;
